@@ -78,15 +78,30 @@ export default function TableKiosk() {
     const navigate = useNavigate();
     const { token: routeToken } = useParams<{ token?: string }>();
     const [searchParams] = useSearchParams();
+    const isMobileQrMode = Boolean(routeToken);
     const queryTableId = searchParams.get("table_id") || "";
     const queryToken = searchParams.get("token") || routeToken || "";
 
+    const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+        typeof window !== "undefined" ? window.innerWidth <= 768 : false
+    );
+    const [showMobileAiPanel, setShowMobileAiPanel] = useState<boolean>(false);
+    const hasSpeechRecognition =
+        typeof window !== "undefined" &&
+        Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+
+    useEffect(() => {
+        const handleResize = () => setIsMobileViewport(window.innerWidth <= 768);
+        window.addEventListener("resize", handleResize);
+        return () => window.removeEventListener("resize", handleResize);
+    }, []);
+
     const [availableBranches, setAvailableBranches] = useState<any[]>([]);
     const [selectedTableId, setSelectedTableId] = useState<string>(
-        queryTableId || localStorage.getItem("hd_kiosk_table_id") || ""
+        isMobileQrMode ? "" : queryTableId || localStorage.getItem("hd_kiosk_table_id") || ""
     );
     const [activeToken, setActiveToken] = useState<string>(
-        queryToken || localStorage.getItem("hd_kiosk_token") || ""
+        isMobileQrMode ? routeToken || "" : queryToken || localStorage.getItem("hd_kiosk_token") || ""
     );
 
     // Admin Unlock Modal for unbinding/resetting table
@@ -251,7 +266,7 @@ export default function TableKiosk() {
 
     function enterKioskPointerLock() {
         try {
-            if (adminUnlockedRef.current || isStandalonePwa) return;
+            if (isMobileQrMode || adminUnlockedRef.current || isStandalonePwa) return;
             const doc = document as any;
             const isFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement);
             if (!isFs) return;
@@ -284,6 +299,7 @@ export default function TableKiosk() {
     }
 
     function enterKioskFullscreen() {
+        if (isMobileQrMode) return;
         try {
             const doc = document as any;
             if (doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement) {
@@ -361,7 +377,7 @@ export default function TableKiosk() {
 
     useEffect(() => {
         const isBound = Boolean(activeToken || selectedTableId);
-        if (!isBound) return;
+        if (isMobileQrMode || !isBound) return;
 
         if (!showAdminResetModal && !adminUnlockedRef.current) {
             enterKioskFullscreen();
@@ -875,8 +891,10 @@ export default function TableKiosk() {
                 setWelcomeIsBirthday(false);
             }
 
-            if (tok) localStorage.setItem("hd_kiosk_token", tok);
-            if (res.data?.table?.id) localStorage.setItem("hd_kiosk_table_id", res.data.table.id);
+            if (!isMobileQrMode) {
+                if (tok) localStorage.setItem("hd_kiosk_token", tok);
+                if (res.data?.table?.id) localStorage.setItem("hd_kiosk_table_id", res.data.table.id);
+            }
 
             const restName = res.data?.restaurant?.name || "HelloDine";
             const tableNum = res.data?.table?.table_number || "";
@@ -1170,9 +1188,9 @@ export default function TableKiosk() {
         };
     }, [sessionData?.session?.id]);
 
-    // Countdown timer for Goodbye screen -> forces a brand new session for the next customer
+    // Countdown timer for Goodbye screen -> forces a brand new session for the next customer (tablet kiosk only)
     useEffect(() => {
-        if (!goodbyeScreen) return;
+        if (!goodbyeScreen || isMobileQrMode) return;
         if (goodbyeScreen.countdown <= 0) {
             startOrResumeSession(activeToken, selectedTableId, true);
             return;
@@ -2120,7 +2138,7 @@ export default function TableKiosk() {
     const isSessionCheckedIn = Boolean(sessionData?.session?.id && checkedInSessionId === sessionData.session.id);
 
     useEffect(() => {
-        if (!isSessionCheckedIn || goodbyeScreen || activeOrdersCount > 0) {
+        if (isMobileQrMode || !isSessionCheckedIn || goodbyeScreen || activeOrdersCount > 0) {
             setInactivityCountdown(null);
             return;
         }
@@ -2217,6 +2235,7 @@ export default function TableKiosk() {
 
     const isBoundToTable = Boolean(activeToken || selectedTableId);
     const shouldShowFullscreenLock =
+        !isMobileQrMode &&
         isBoundToTable &&
         !isStandalonePwa &&
         isFullscreenSupported &&
@@ -2493,8 +2512,14 @@ export default function TableKiosk() {
                             color: "var(--text-muted)",
                         }}
                     >
-                        🔒 Table session closed. Starting fresh session for the next customer in{" "}
-                        <strong style={{ color: "var(--orange)" }}>{goodbyeScreen.countdown}s</strong>…
+                        {isMobileQrMode ? (
+                            <>✅ Your bill is settled. You can safely close this page — thank you for dining with us! 🙏</>
+                        ) : (
+                            <>
+                                🔒 Table session closed. Starting fresh session for the next customer in{" "}
+                                <strong style={{ color: "var(--orange)" }}>{goodbyeScreen.countdown}s</strong>…
+                            </>
+                        )}
                     </div>
 
                     <button
@@ -2502,7 +2527,7 @@ export default function TableKiosk() {
                         style={{ width: "100%", justifyContent: "center", padding: "14px", fontSize: "1rem" }}
                         onClick={() => startOrResumeSession(activeToken, selectedTableId, true)}
                     >
-                        🍽️ Start Fresh Session Now
+                        {isMobileQrMode ? "🍽️ Order More / New Session" : "🍽️ Start Fresh Session Now"}
                     </button>
                 </div>
             </div>
@@ -2697,26 +2722,28 @@ export default function TableKiosk() {
                 {kioskLockOverlay}
                 {adminResetModalNode}
                 {kioskVirtualCursorNode}
-                <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    style={{
-                        position: "absolute",
-                        top: 16,
-                        right: 16,
-                        opacity: 0.45,
-                        fontSize: "0.8rem",
-                        padding: "6px 10px",
-                    }}
-                    title="Admin Kiosk Settings"
-                    onClick={() => {
-                        setAdminResetError("");
-                        setAdminPasswordInput("");
-                        setShowAdminResetModal(true);
-                    }}
-                >
-                    ⚙️
-                </button>
+                {!isMobileQrMode && (
+                    <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{
+                            position: "absolute",
+                            top: 16,
+                            right: 16,
+                            opacity: 0.45,
+                            fontSize: "0.8rem",
+                            padding: "6px 10px",
+                        }}
+                        title="Admin Kiosk Settings"
+                        onClick={() => {
+                            setAdminResetError("");
+                            setAdminPasswordInput("");
+                            setShowAdminResetModal(true);
+                        }}
+                    >
+                        ⚙️
+                    </button>
+                )}
                 {/* Top: restaurant + table */}
                 <div style={{ textAlign: "center", marginBottom: "clamp(18px, 3vh, 28px)", maxWidth: 640, width: "100%" }}>
                     <div
@@ -2995,68 +3022,95 @@ export default function TableKiosk() {
                 {/* TOP HEADER */}
                 <header
                     style={{
-                        padding: "12px 24px",
+                        padding: isMobileViewport ? "10px 12px" : "12px 24px",
                         background: "linear-gradient(90deg, #151828 0%, #1d1936 100%)",
                         borderBottom: "1px solid rgba(255,255,255,0.08)",
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
                         flexWrap: "wrap",
-                        gap: 12,
+                        gap: isMobileViewport ? 8 : 12,
                     }}
                 >
-                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: isMobileViewport ? 10 : 14, minWidth: 0 }}>
                         <div
                             style={{
                                 background: "linear-gradient(135deg, #ff6b35 0%, #f7931e 100%)",
                                 color: "#fff",
                                 fontWeight: 900,
-                                fontSize: "1.2rem",
-                                padding: "8px 16px",
+                                fontSize: isMobileViewport ? "0.95rem" : "1.2rem",
+                                padding: isMobileViewport ? "6px 11px" : "8px 16px",
                                 borderRadius: 12,
                                 boxShadow: "0 4px 15px rgba(255,107,53,0.35)",
+                                flexShrink: 0,
                             }}
                         >
                             T{sessionData.table.table_number}
                         </div>
-                        <div>
-                            <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#fff" }}>
+                        <div style={{ minWidth: 0 }}>
+                            <div
+                                style={{
+                                    fontSize: isMobileViewport ? "1rem" : "1.2rem",
+                                    fontWeight: 800,
+                                    color: "#fff",
+                                    whiteSpace: "nowrap",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                }}
+                            >
                                 {sessionData.restaurant.name}
                             </div>
-                            <div className="text-muted text-sm">
-                                📍 {sessionData.branch.name} · 👤 Guest: <strong style={{ color: "#ffd166" }}>{currentCustomerName}</strong>
+                            <div
+                                className="text-muted text-sm"
+                                style={{
+                                    fontSize: isMobileViewport ? "0.74rem" : undefined,
+                                    whiteSpace: "nowrap",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                }}
+                            >
+                                📍 {sessionData.branch.name} · 👤 <strong style={{ color: "#ffd166" }}>{currentCustomerName}</strong>
                             </div>
                         </div>
                     </div>
 
                     {/* ENTERTAINMENT, LANGUAGE, VOICE & INVOICE BUTTONS */}
-                    <div className="flex gap-2 items-center" style={{ flexWrap: "wrap" }}>
+                    <div
+                        className="flex gap-2 items-center"
+                        style={{
+                            flexWrap: isMobileViewport ? "nowrap" : "wrap",
+                            overflowX: isMobileViewport ? "auto" : "visible",
+                            maxWidth: "100%",
+                            paddingBottom: isMobileViewport ? 2 : 0,
+                            WebkitOverflowScrolling: "touch",
+                        }}
+                    >
                         <button
                             className="btn btn-outline btn-sm"
-                            style={{ borderColor: "#f9ca24", color: "#f9ca24", fontWeight: 700 }}
+                            style={{ borderColor: "#f9ca24", color: "#f9ca24", fontWeight: 700, flexShrink: 0 }}
                             onClick={() => sendChatMessage("tell_joke", "😂 Tell me a Joke", true)}
                         >
                             😂 Joke
                         </button>
                         <button
                             className="btn btn-outline btn-sm"
-                            style={{ borderColor: "#54a0ff", color: "#54a0ff", fontWeight: 700 }}
+                            style={{ borderColor: "#54a0ff", color: "#54a0ff", fontWeight: 700, flexShrink: 0 }}
                             onClick={() => setShowCartoonModal(true)}
                         >
-                            🎬 Kids Cartoons
+                            🎬 {isMobileViewport ? "Cartoons" : "Kids Cartoons"}
                         </button>
                         <button
                             className="btn btn-outline btn-sm"
-                            style={{ borderColor: "#ff9f43", color: "#ff9f43", fontWeight: 700 }}
+                            style={{ borderColor: "#ff9f43", color: "#ff9f43", fontWeight: 700, flexShrink: 0 }}
                             onClick={() => setShowBirthdayPrompt(true)}
                         >
                             🎂 Birthday
                         </button>
-                        {activeOrders.length === 0 && (
+                        {!isMobileQrMode && activeOrders.length === 0 && (
                             <button
                                 type="button"
                                 className="btn btn-outline btn-sm"
-                                style={{ borderColor: "#23d18b", color: "#23d18b", fontWeight: 700 }}
+                                style={{ borderColor: "#23d18b", color: "#23d18b", fontWeight: 700, flexShrink: 0 }}
                                 onClick={() => startOrResumeSession(activeToken, selectedTableId, true)}
                                 title="Start fresh session for a new customer"
                             >
@@ -3066,10 +3120,10 @@ export default function TableKiosk() {
                         {activeOrders.length > 0 && (
                             <button
                                 className="btn btn-success btn-sm"
-                                style={{ fontWeight: 800 }}
+                                style={{ fontWeight: 800, flexShrink: 0 }}
                                 onClick={handleOpenBillModalDirect}
                             >
-                                🧾 GST Bill & QR Pay (₹{ordersGrandTotal.toFixed(2)})
+                                🧾 {isMobileViewport ? `Bill ₹${ordersGrandTotal.toFixed(0)}` : `GST Bill & QR Pay (₹${ordersGrandTotal.toFixed(2)})`}
                             </button>
                         )}
                         {/* Language Selector (button cycle for full pointer-lock compatibility) */}
@@ -3083,6 +3137,7 @@ export default function TableKiosk() {
                                 background: "#1c2035",
                                 borderColor: "var(--border)",
                                 color: "#fff",
+                                flexShrink: 0,
                             }}
                             onClick={() => {
                                 const order: Array<"auto" | "en" | "hi" | "or"> = ["auto", "en", "hi", "or"];
@@ -3102,28 +3157,31 @@ export default function TableKiosk() {
                         <button
                             type="button"
                             className={`btn btn-sm ${voiceEnabled ? "btn-primary" : "btn-outline"}`}
+                            style={{ flexShrink: 0 }}
                             onClick={() => {
                                 if (voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
                                 setVoiceEnabled(!voiceEnabled);
                             }}
                             title="Toggle AI Voice Output"
                         >
-                            {voiceEnabled ? "🔊 AI Voice On" : "🔇 Muted"}
+                            {voiceEnabled ? (isMobileViewport ? "🔊 On" : "🔊 AI Voice On") : "🔇 Muted"}
                         </button>
-                        {/* Admin Tablet Reset / Unbind Trigger */}
-                        <button
-                            type="button"
-                            className="btn btn-outline btn-sm"
-                            style={{ opacity: 0.6, fontSize: "0.75rem", padding: "4px 8px" }}
-                            title="Admin Kiosk Hardware Settings"
-                            onClick={() => {
-                                setAdminResetError("");
-                                setAdminPasswordInput("");
-                                setShowAdminResetModal(true);
-                            }}
-                        >
-                            ⚙️
-                        </button>
+                        {/* Admin Tablet Reset / Unbind Trigger (Tablet Kiosk Mode only) */}
+                        {!isMobileQrMode && (
+                            <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                style={{ opacity: 0.6, fontSize: "0.75rem", padding: "4px 8px", flexShrink: 0 }}
+                                title="Admin Kiosk Hardware Settings"
+                                onClick={() => {
+                                    setAdminResetError("");
+                                    setAdminPasswordInput("");
+                                    setShowAdminResetModal(true);
+                                }}
+                            >
+                                ⚙️
+                            </button>
+                        )}
                     </div>
                 </header>
 
@@ -3195,33 +3253,33 @@ export default function TableKiosk() {
                 {/* EASY CUSTOMER GUIDE + SEARCH + MAIN CATEGORY FILTER BAR WITH "ALL MENU" DROPDOWN */}
                 <div
                     style={{
-                        padding: "12px 24px",
+                        padding: isMobileViewport ? "8px 12px" : "12px 24px",
                         background: "#111422",
                         borderBottom: "1px solid var(--border)",
                         display: "flex",
                         flexDirection: "column",
-                        gap: 10,
+                        gap: isMobileViewport ? 8 : 10,
                     }}
                 >
                     {/* Row 1: Search Bar + Veg / Non-Veg / Bestsellers */}
                     <div
                         style={{
                             display: "flex",
-                            gap: 12,
+                            gap: isMobileViewport ? 8 : 12,
                             alignItems: "center",
                             justifyContent: "space-between",
                             flexWrap: "wrap",
                         }}
                     >
-                        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 240 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: isMobileViewport ? "100%" : 240 }}>
                             <input
                                 className="input"
                                 style={{
-                                    maxWidth: 340,
-                                    padding: "10px 16px",
+                                    maxWidth: isMobileViewport ? "100%" : 340,
+                                    padding: isMobileViewport ? "8px 14px" : "10px 16px",
                                     background: "#181c30",
                                     borderRadius: 999,
-                                    fontSize: "0.92rem",
+                                    fontSize: isMobileViewport ? "0.86rem" : "0.92rem",
                                 }}
                                 placeholder="🔍 Search any dish (e.g. Paneer, Biryani)…"
                                 value={searchQuery}
@@ -3230,12 +3288,22 @@ export default function TableKiosk() {
                                     setSearchQuery(e.target.value);
                                 }}
                             />
-                            <span className="text-muted text-sm" style={{ display: "inline-block" }}>
-                                💡 Tap <strong>+ ADD</strong> on any dish or tap <strong>🎤 Speak</strong> at the bottom!
-                            </span>
+                            {!isMobileViewport && (
+                                <span className="text-muted text-sm" style={{ display: "inline-block" }}>
+                                    💡 Tap <strong>+ ADD</strong> on any dish or tap <strong>🎤 Speak</strong> at the bottom!
+                                </span>
+                            )}
                         </div>
 
-                        <div className="flex gap-2" style={{ flexWrap: "wrap" }}>
+                        <div
+                            className="flex gap-2"
+                            style={{
+                                flexWrap: isMobileViewport ? "nowrap" : "wrap",
+                                overflowX: isMobileViewport ? "auto" : "visible",
+                                maxWidth: "100%",
+                                WebkitOverflowScrolling: "touch",
+                            }}
+                        >
                             {aiMatchedItemIds && (
                                 <button
                                     className="btn btn-sm"
@@ -3640,11 +3708,14 @@ export default function TableKiosk() {
                     style={{
                         flex: 1,
                         overflowY: "auto",
-                        padding: "18px 24px 150px",
+                        WebkitOverflowScrolling: "touch",
+                        padding: isMobileViewport ? "12px 12px 135px" : "18px 24px 150px",
                         display: "grid",
-                        gridTemplateColumns: "repeat(auto-fill, minmax(225px, 1fr))",
+                        gridTemplateColumns: isMobileViewport
+                            ? "repeat(auto-fill, minmax(154px, 1fr))"
+                            : "repeat(auto-fill, minmax(225px, 1fr))",
                         gridAutoRows: "max-content",
-                        gap: 18,
+                        gap: isMobileViewport ? 10 : 18,
                         alignContent: "start",
                     }}
                 >
@@ -3658,9 +3729,9 @@ export default function TableKiosk() {
                                 key={item.id}
                                 style={{
                                     background: "#161a2d",
-                                    borderRadius: 16,
+                                    borderRadius: isMobileViewport ? 14 : 16,
                                     overflow: "hidden",
-                                    minHeight: 295,
+                                    minHeight: isMobileViewport ? 235 : 295,
                                     height: "auto",
                                     opacity: isUnavailable ? 0.55 : 1,
                                     filter: isUnavailable ? "grayscale(0.85)" : undefined,
@@ -3676,7 +3747,7 @@ export default function TableKiosk() {
                             >
                                 <div>
                                     {/* Dish Photo + Automatic Offline SVG Fallback + Floating Badges */}
-                                    <div style={{ position: "relative", height: 150, width: "100%", overflow: "hidden", background: "#1e2238", flexShrink: 0 }}>
+                                    <div style={{ position: "relative", height: isMobileViewport ? 112 : 150, width: "100%", overflow: "hidden", background: "#1e2238", flexShrink: 0 }}>
                                         <img
                                             src={imgUrl}
                                             alt={item.name}
@@ -3687,7 +3758,7 @@ export default function TableKiosk() {
                                                     target.src = fallbackSvg;
                                                 }
                                             }}
-                                            style={{ width: "100%", height: "150px", objectFit: "cover", display: "block" }}
+                                            style={{ width: "100%", height: isMobileViewport ? "112px" : "150px", objectFit: "cover", display: "block" }}
                                         />
                                         <div
                                             style={{
@@ -3743,24 +3814,24 @@ export default function TableKiosk() {
                                     </div>
 
                                     {/* Dish Name & Description */}
-                                    <div style={{ padding: "14px 16px 8px" }}>
+                                    <div style={{ padding: isMobileViewport ? "10px 10px 6px" : "14px 16px 8px" }}>
                                         <div
                                             style={{
-                                                fontSize: "1.05rem",
+                                                fontSize: isMobileViewport ? "0.9rem" : "1.05rem",
                                                 fontWeight: 800,
                                                 color: "#ffffff",
-                                                marginBottom: 6,
-                                                lineHeight: 1.3,
+                                                marginBottom: 4,
+                                                lineHeight: 1.25,
                                             }}
                                         >
                                             {item.name}
                                         </div>
                                         <div
                                             style={{
-                                                fontSize: "0.78rem",
+                                                fontSize: isMobileViewport ? "0.72rem" : "0.78rem",
                                                 color: "#9ca3c7",
-                                                lineHeight: 1.4,
-                                                minHeight: 34,
+                                                lineHeight: 1.35,
+                                                minHeight: isMobileViewport ? 28 : 34,
                                             }}
                                         >
                                             {item.description || `Freshly prepared ${item.name} cooked with authentic spices`}
@@ -3771,17 +3842,18 @@ export default function TableKiosk() {
                                 {/* Price & Instant Add/+/- Controls */}
                                 <div
                                     style={{
-                                        padding: "10px 16px 14px",
+                                        padding: isMobileViewport ? "8px 10px 10px" : "10px 16px 14px",
                                         display: "flex",
                                         justifyContent: "space-between",
                                         alignItems: "center",
+                                        gap: 6,
                                     }}
                                 >
                                     <div>
-                                        <div style={{ fontSize: "1.18rem", fontWeight: 900, color: "#fff" }}>
+                                        <div style={{ fontSize: isMobileViewport ? "1rem" : "1.18rem", fontWeight: 900, color: "#fff" }}>
                                             ₹{item.base_price.toFixed(0)}
                                         </div>
-                                        <div style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
+                                        <div style={{ fontSize: "0.65rem", color: "var(--text-muted)" }}>
                                             +{item.gst_percent}% GST
                                         </div>
                                     </div>
@@ -3791,19 +3863,19 @@ export default function TableKiosk() {
                                             style={{
                                                 display: "flex",
                                                 alignItems: "center",
-                                                gap: 8,
+                                                gap: isMobileViewport ? 4 : 8,
                                                 background: "rgba(255,107,53,0.15)",
                                                 border: "1px solid #ff6b35",
                                                 borderRadius: 10,
-                                                padding: "4px 6px",
+                                                padding: "3px 5px",
                                             }}
                                         >
                                             <button
                                                 type="button"
                                                 onClick={() => handleUpdateCartQty(inCart, inCart.quantity - 1)}
                                                 style={{
-                                                    width: 30,
-                                                    height: 30,
+                                                    width: isMobileViewport ? 26 : 30,
+                                                    height: isMobileViewport ? 26 : 30,
                                                     borderRadius: 7,
                                                     border: "none",
                                                     background: "#151828",
@@ -3814,15 +3886,15 @@ export default function TableKiosk() {
                                             >
                                                 −
                                             </button>
-                                            <span style={{ fontWeight: 900, minWidth: 22, textAlign: "center", color: "#ff9f43" }}>
+                                            <span style={{ fontWeight: 900, minWidth: 18, textAlign: "center", color: "#ff9f43", fontSize: isMobileViewport ? "0.85rem" : undefined }}>
                                                 {inCart.quantity}
                                             </span>
                                             <button
                                                 type="button"
                                                 onClick={() => handleUpdateCartQty(inCart, inCart.quantity + 1)}
                                                 style={{
-                                                    width: 30,
-                                                    height: 30,
+                                                    width: isMobileViewport ? 26 : 30,
+                                                    height: isMobileViewport ? 26 : 30,
                                                     borderRadius: 7,
                                                     border: "none",
                                                     background: "#ff6b35",
@@ -3843,9 +3915,9 @@ export default function TableKiosk() {
                                                 color: "#fff",
                                                 border: "none",
                                                 borderRadius: 10,
-                                                padding: "10px 22px",
+                                                padding: isMobileViewport ? "8px 13px" : "10px 22px",
                                                 fontWeight: 800,
-                                                fontSize: "0.88rem",
+                                                fontSize: isMobileViewport ? "0.8rem" : "0.88rem",
                                                 cursor: "pointer",
                                                 boxShadow: "0 4px 12px rgba(255,107,53,0.3)",
                                             }}
@@ -3870,10 +3942,11 @@ export default function TableKiosk() {
                 style={{
                     position: "fixed",
                     top: statusToast ? 96 : 74,
-                    right: 20,
+                    right: isMobileViewport ? 10 : 20,
+                    left: isMobileViewport ? 10 : undefined,
                     zIndex: 10010,
-                    width: "min(92vw, 390px)",
-                    maxHeight: "calc(100vh - 200px)",
+                    width: isMobileViewport ? "auto" : "min(92vw, 390px)",
+                    maxHeight: "calc(100dvh - 190px)",
                     overflowY: "auto",
                     display: "flex",
                     flexDirection: "column",
@@ -3915,51 +3988,53 @@ export default function TableKiosk() {
                             🍽️ Your Order #{readyOrders.map((o) => o.order_number).join(", #")} is on the way to your table!
                         </div>
 
-                        <p style={{ fontSize: "0.86rem", color: "#cbd5e1", lineHeight: 1.45, marginBottom: 12 }}>
+                        <p style={{ fontSize: "0.86rem", color: "#cbd5e1", lineHeight: 1.45, marginBottom: isMobileQrMode ? 0 : 12 }}>
                             Our chef has prepared your fresh meal and our waiter is bringing it right to your table.
                         </p>
 
-                        <div
-                            style={{
-                                background: "rgba(255,255,255,0.05)",
-                                border: "1px solid rgba(255,255,255,0.12)",
-                                borderRadius: 12,
-                                padding: "12px 14px",
-                                textAlign: "center",
-                            }}
-                        >
-                            <div style={{ fontWeight: 900, fontSize: "1rem", color: "#ffd166", marginBottom: 10 }}>
-                                Is your order served at the table?
-                            </div>
-                            <button
-                                type="button"
-                                className="btn btn-success"
-                                disabled={markingDelivered}
-                                onClick={() => handleWaiterMarkDelivered(readyOrders[0].id)}
-                                style={{
-                                    width: "100%",
-                                    justifyContent: "center",
-                                    padding: "12px 18px",
-                                    fontSize: "1rem",
-                                    fontWeight: 900,
-                                    borderRadius: 12,
-                                    boxShadow: "0 8px 22px rgba(35,209,139,0.4)",
-                                }}
-                            >
-                                {markingDelivered ? "Marking as Served…" : "✅ Delivered"}
-                            </button>
+                        {!isMobileQrMode && (
                             <div
                                 style={{
-                                    marginTop: 8,
-                                    fontSize: "0.75rem",
-                                    color: "#ff9f43",
-                                    fontWeight: 700,
-                                    lineHeight: 1.35,
+                                    background: "rgba(255,255,255,0.05)",
+                                    border: "1px solid rgba(255,255,255,0.12)",
+                                    borderRadius: 12,
+                                    padding: "12px 14px",
+                                    textAlign: "center",
                                 }}
                             >
-                                ⚠️ Only for Waiter: Please click "Delivered" only after serving the order to the table.
+                                <div style={{ fontWeight: 900, fontSize: "1rem", color: "#ffd166", marginBottom: 10 }}>
+                                    Is your order served at the table?
+                                </div>
+                                <button
+                                    type="button"
+                                    className="btn btn-success"
+                                    disabled={markingDelivered}
+                                    onClick={() => handleWaiterMarkDelivered(readyOrders[0].id)}
+                                    style={{
+                                        width: "100%",
+                                        justifyContent: "center",
+                                        padding: "12px 18px",
+                                        fontSize: "1rem",
+                                        fontWeight: 900,
+                                        borderRadius: 12,
+                                        boxShadow: "0 8px 22px rgba(35,209,139,0.4)",
+                                    }}
+                                >
+                                    {markingDelivered ? "Marking as Served…" : "✅ Delivered"}
+                                </button>
+                                <div
+                                    style={{
+                                        marginTop: 8,
+                                        fontSize: "0.75rem",
+                                        color: "#ff9f43",
+                                        fontWeight: 700,
+                                        lineHeight: 1.35,
+                                    }}
+                                >
+                                    ⚠️ Only for Waiter: Please click "Delivered" only after serving the order to the table.
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 )}
 
@@ -4026,6 +4101,23 @@ export default function TableKiosk() {
                             </div>
                         </div>
 
+                        {(isMobileQrMode || isMobileViewport) && (
+                            <a
+                                href={upiPayUri}
+                                className="btn btn-primary btn-sm"
+                                style={{
+                                    width: "100%",
+                                    justifyContent: "center",
+                                    textDecoration: "none",
+                                    marginBottom: 8,
+                                    padding: "10px 12px",
+                                    fontWeight: 800,
+                                    background: "linear-gradient(135deg, #6c63ff 0%, #54a0ff 100%)",
+                                }}
+                            >
+                                📱 Pay ₹{ordersGrandTotal.toFixed(0)} via UPI App (GPay / PhonePe)
+                            </a>
+                        )}
                         <div className="flex gap-2">
                             <button
                                 type="button"
@@ -4213,6 +4305,149 @@ export default function TableKiosk() {
                     </div>
                 )}
 
+                {isMobileViewport ? (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        {(showMobileAiPanel || isListening || botThinking) && (
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    setVoiceTranscriptNotice("");
+                                    sendChatMessage(undefined, undefined, true);
+                                }}
+                                style={{ display: "flex", alignItems: "center", gap: 6, width: "100%" }}
+                            >
+                                {hasSpeechRecognition && (
+                                    <button
+                                        type="button"
+                                        onClick={toggleVoiceInput}
+                                        className={isListening ? "pulse" : ""}
+                                        style={{
+                                            background: isListening
+                                                ? "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)"
+                                                : "linear-gradient(135deg, #ff6b35 0%, #f7931e 100%)",
+                                            color: "#fff",
+                                            border: "none",
+                                            borderRadius: 999,
+                                            padding: "9px 13px",
+                                            fontWeight: 900,
+                                            fontSize: "0.95rem",
+                                            cursor: "pointer",
+                                            flexShrink: 0,
+                                        }}
+                                        title={isListening ? "Done Speaking" : "Tap to Speak"}
+                                    >
+                                        {isListening ? "⏹️" : "🎤"}
+                                    </button>
+                                )}
+                                <input
+                                    className="input"
+                                    style={{
+                                        flex: 1,
+                                        minWidth: 0,
+                                        borderRadius: 999,
+                                        padding: "9px 14px",
+                                        background: "rgba(0,0,0,0.45)",
+                                        border: "1px solid rgba(255,255,255,0.2)",
+                                        fontSize: "0.86rem",
+                                    }}
+                                    placeholder={isListening ? "🎤 Listening…" : "Ask AI: 'best dishes', '2 Naan'…"}
+                                    value={chatInput}
+                                    onChange={(e) => setChatInput(e.target.value)}
+                                />
+                                <button
+                                    type="submit"
+                                    className="btn btn-sm"
+                                    style={{
+                                        background: "#ff6b35",
+                                        color: "#fff",
+                                        borderRadius: 999,
+                                        padding: "9px 14px",
+                                        fontWeight: 800,
+                                        flexShrink: 0,
+                                    }}
+                                    disabled={botThinking}
+                                >
+                                    Send
+                                </button>
+                            </form>
+                        )}
+
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                            <button
+                                type="button"
+                                onClick={() => setShowMobileAiPanel((prev) => !prev)}
+                                style={{
+                                    background: showMobileAiPanel
+                                        ? "rgba(255,107,53,0.25)"
+                                        : "linear-gradient(135deg, #ff6b35 0%, #f7931e 100%)",
+                                    color: "#fff",
+                                    border: "1px solid rgba(255,255,255,0.25)",
+                                    borderRadius: 12,
+                                    padding: "10px 14px",
+                                    fontWeight: 900,
+                                    fontSize: "0.86rem",
+                                    cursor: "pointer",
+                                    flexShrink: 0,
+                                }}
+                            >
+                                {showMobileAiPanel ? "✕ AI" : hasSpeechRecognition ? "🤖🎤 AI" : "🤖 AI Chat"}
+                            </button>
+
+                            {cart.items?.length > 0 ? (
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
+                                    <button
+                                        type="button"
+                                        className="btn btn-outline btn-sm"
+                                        style={{
+                                            padding: "9px 10px",
+                                            color: "var(--red)",
+                                            borderColor: "var(--red)",
+                                            borderRadius: 12,
+                                            flexShrink: 0,
+                                        }}
+                                        onClick={() => setShowCartRemoveModal(true)}
+                                        title="Edit / Remove Cart Items"
+                                    >
+                                        🗑️
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleInitiatePlaceOrder}
+                                        style={{
+                                            flex: 1,
+                                            background: "linear-gradient(135deg, #23d18b 0%, #10b981 100%)",
+                                            color: "#09131c",
+                                            border: "none",
+                                            borderRadius: 12,
+                                            padding: "10px 12px",
+                                            fontWeight: 900,
+                                            fontSize: "0.88rem",
+                                            cursor: "pointer",
+                                            whiteSpace: "nowrap",
+                                            overflow: "hidden",
+                                            textOverflow: "ellipsis",
+                                        }}
+                                    >
+                                        🛒 {(cart.items || []).reduce((s: number, i: CartItem) => s + i.quantity, 0)} · Place Order (₹{Number(cart.total).toFixed(0)})
+                                    </button>
+                                </div>
+                            ) : activeOrders.length > 0 ? (
+                                <button
+                                    type="button"
+                                    className="btn btn-success"
+                                    style={{ flex: 1, justifyContent: "center", borderRadius: 12, padding: "10px 12px", fontWeight: 900, fontSize: "0.88rem" }}
+                                    onClick={handleOpenBillModalDirect}
+                                >
+                                    🧾 View & Pay Bill (₹{ordersGrandTotal.toFixed(0)})
+                                </button>
+                            ) : (
+                                <div style={{ flex: 1, textAlign: "right", fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 600 }}>
+                                    Tap <strong style={{ color: "#ff6b35" }}>+ ADD</strong> on any dish
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                ) : (
                 <div
                     style={{
                         display: "flex",
@@ -4237,34 +4472,36 @@ export default function TableKiosk() {
                             minWidth: 300,
                         }}
                     >
-                        <button
-                            type="button"
-                            onClick={toggleVoiceInput}
-                            className={isListening ? "pulse" : ""}
-                            style={{
-                                background: isListening
-                                    ? "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)"
-                                    : "linear-gradient(135deg, #ff6b35 0%, #f7931e 100%)",
-                                color: "#fff",
-                                border: "2px solid rgba(255,255,255,0.25)",
-                                borderRadius: 999,
-                                padding: "11px 20px",
-                                fontWeight: 900,
-                                fontSize: "0.95rem",
-                                cursor: "pointer",
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 8,
-                                boxShadow: isListening
-                                    ? "0 0 25px rgba(239,68,68,0.7)"
-                                    : "0 6px 20px rgba(255,107,53,0.45)",
-                                flexShrink: 0,
-                            }}
-                            title={isListening ? "Tap to Finish & Send" : "Tap to Speak with AI Waiter"}
-                        >
-                            <span style={{ fontSize: "1.15rem" }}>{isListening ? "⏹️" : "🎤"}</span>
-                            <span>{isListening ? "Done Speaking" : "Tap to Speak"}</span>
-                        </button>
+                        {hasSpeechRecognition && (
+                            <button
+                                type="button"
+                                onClick={toggleVoiceInput}
+                                className={isListening ? "pulse" : ""}
+                                style={{
+                                    background: isListening
+                                        ? "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)"
+                                        : "linear-gradient(135deg, #ff6b35 0%, #f7931e 100%)",
+                                    color: "#fff",
+                                    border: "2px solid rgba(255,255,255,0.25)",
+                                    borderRadius: 999,
+                                    padding: "11px 20px",
+                                    fontWeight: 900,
+                                    fontSize: "0.95rem",
+                                    cursor: "pointer",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 8,
+                                    boxShadow: isListening
+                                        ? "0 0 25px rgba(239,68,68,0.7)"
+                                        : "0 6px 20px rgba(255,107,53,0.45)",
+                                    flexShrink: 0,
+                                }}
+                                title={isListening ? "Tap to Finish & Send" : "Tap to Speak with AI Waiter"}
+                            >
+                                <span style={{ fontSize: "1.15rem" }}>{isListening ? "⏹️" : "🎤"}</span>
+                                <span>{isListening ? "Done Speaking" : "Tap to Speak"}</span>
+                            </button>
+                        )}
 
                         <input
                             className="input"
@@ -4371,7 +4608,7 @@ export default function TableKiosk() {
                             </button>
                         )}
 
-                        {activeOrders.length === 0 && (
+                        {!isMobileQrMode && activeOrders.length === 0 && (
                             <button
                                 type="button"
                                 className="btn btn-outline btn-sm"
@@ -4394,6 +4631,7 @@ export default function TableKiosk() {
                         )}
                     </div>
                 </div>
+                )}
             </div>
 
             {/* ═══════════════════════════════════════════════════════════════════════
@@ -5211,8 +5449,30 @@ export default function TableKiosk() {
                                     }}
                                 >
                                     <div className="badge badge-ready" style={{ marginBottom: 8 }}>
-                                        📱 SCAN & PAY AT TABLE (UPI QR)
+                                        {isMobileQrMode || isMobileViewport ? "📱 PAY VIA UPI APP OR SCAN QR" : "📱 SCAN & PAY AT TABLE (UPI QR)"}
                                     </div>
+
+                                    {(isMobileQrMode || isMobileViewport) && (
+                                        <a
+                                            href={upiPayUri}
+                                            className="btn btn-primary"
+                                            style={{
+                                                width: "100%",
+                                                justifyContent: "center",
+                                                textDecoration: "none",
+                                                padding: "13px 16px",
+                                                fontWeight: 900,
+                                                fontSize: "0.95rem",
+                                                borderRadius: 12,
+                                                marginBottom: 12,
+                                                background: "linear-gradient(135deg, #6c63ff 0%, #54a0ff 100%)",
+                                                boxShadow: "0 8px 22px rgba(108,99,255,0.35)",
+                                            }}
+                                        >
+                                            📱 Open GPay / PhonePe / Paytm (₹{ordersGrandTotal.toFixed(2)})
+                                        </a>
+                                    )}
+
                                     <div
                                         style={{
                                             background: "#fff",
@@ -5221,8 +5481,13 @@ export default function TableKiosk() {
                                             marginBottom: 10,
                                         }}
                                     >
-                                        <QRCodeCanvas value={upiPayUri} size={175} level="H" includeMargin={true} />
+                                        <QRCodeCanvas value={upiPayUri} size={isMobileViewport ? 145 : 175} level="H" includeMargin={true} />
                                     </div>
+                                    {(isMobileQrMode || isMobileViewport) && (
+                                        <div className="text-muted" style={{ fontSize: "0.72rem", marginBottom: 6 }}>
+                                            Or ask a friend at your table to scan this QR
+                                        </div>
+                                    )}
 
                                     <div style={{ fontWeight: 900, fontSize: "1.18rem", color: "var(--green)", marginBottom: 4 }}>
                                         Pay ₹{ordersGrandTotal.toFixed(2)}

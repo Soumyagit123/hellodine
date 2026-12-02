@@ -1,9 +1,17 @@
 import axios from "axios";
 
-const defaultApiUrl =
-    typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-        ? `http://${window.location.hostname || "127.0.0.1"}:8000/api`
-        : "https://hellodine-api.onrender.com/api";
+const hostname = typeof window !== "undefined" ? window.location.hostname : "";
+const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
+const isPrivateLanIp =
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(hostname);
+
+const defaultApiUrl = isLocalhost
+    ? `http://${hostname || "127.0.0.1"}:8000/api`
+    : isPrivateLanIp && typeof window !== "undefined"
+    ? `${window.location.origin}/api`
+    : "https://hellodine-api.onrender.com/api";
 
 const rawEnvUrl = import.meta.env.VITE_API_URL ? String(import.meta.env.VITE_API_URL).replace(/\/+$/, "") : "";
 export const API_BASE_URL = rawEnvUrl

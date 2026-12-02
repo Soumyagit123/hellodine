@@ -72,15 +72,12 @@ function OrderCard({
     let helperMessage = "";
 
     if (isKitchenRole) {
-        if (["NEW", "ACCEPTED", "PREPARING"].includes(order.status)) {
+        if (["NEW", "ACCEPTED", "PREPARING", "READY"].includes(order.status)) {
             canAdvance = true;
-        } else if (order.status === "READY") {
-            helperMessage = "On the way — Waiter confirms on Table Kiosk";
         }
     } else if (isCashierRole) {
         if (order.status === "READY") {
-            canAdvance = false;
-            helperMessage = "Waiter confirms delivery on Table Kiosk";
+            canAdvance = true;
         } else if (["NEW", "ACCEPTED", "PREPARING"].includes(order.status)) {
             helperMessage = "In Kitchen Prep";
         }
