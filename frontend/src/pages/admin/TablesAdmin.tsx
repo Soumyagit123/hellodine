@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Plus, Tablet, QrCode, Pencil, Trash2, Download, ExternalLink } from "lucide-react";
 import api, { getClientCached, isClientCacheFresh } from "../../api/client";
 import { QRCodeCanvas } from "qrcode.react";
 import { useBranch } from "../../context/BranchContext";
@@ -189,7 +190,8 @@ export default function TablesAdmin() {
                     <p className="page-sub">{tables.length} tables configured for this branch</p>
                 </div>
                 <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
-                    + Add New Table
+                    <Plus size={15} />
+                    <span>Add Table</span>
                 </button>
             </div>
 
@@ -213,12 +215,12 @@ export default function TablesAdmin() {
                         ) : (
                             tables.map((t) => (
                                 <tr key={t.id}>
-                                    <td style={{ fontWeight: 800, fontSize: "1.15rem", color: "var(--accent)" }}>
-                                        🪑 Table T{t.table_number}
+                                    <td style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)" }}>
+                                        Table T{t.table_number}
                                     </td>
                                     <td>
-                                        <span style={{ color: t.is_active ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
-                                            {t.is_active ? "● Active" : "○ Inactive"}
+                                        <span className={`badge ${t.is_active ? "badge-ready" : "badge-cancelled"}`}>
+                                            {t.is_active ? "Active" : "Inactive"}
                                         </span>
                                     </td>
                                     <td>
@@ -228,10 +230,12 @@ export default function TablesAdmin() {
                                                 className="btn btn-primary btn-sm"
                                                 onClick={() => launchKioskFullscreen(`/kiosk?table_id=${t.id}`)}
                                             >
-                                                📱 Launch Tablet UI
+                                                <Tablet size={13} />
+                                                <span>Launch Kiosk</span>
                                             </button>
                                             <button className="btn btn-outline btn-sm" onClick={() => generateQR(t.id)}>
-                                                🔗 Generate QR
+                                                <QrCode size={13} />
+                                                <span>QR Code</span>
                                             </button>
                                         </div>
                                     </td>
@@ -253,7 +257,8 @@ export default function TablesAdmin() {
                                                     setEditNum(String(t.table_number));
                                                 }}
                                             >
-                                                ✏️ Edit
+                                                <Pencil size={13} />
+                                                <span>Edit</span>
                                             </button>
                                             <button
                                                 className="btn btn-outline btn-sm"
@@ -261,7 +266,8 @@ export default function TablesAdmin() {
                                                 title="Delete Table"
                                                 onClick={() => deleteTable(t)}
                                             >
-                                                🗑️ Delete
+                                                <Trash2 size={13} />
+                                                <span>Delete</span>
                                             </button>
                                         </div>
                                     </td>
@@ -330,12 +336,12 @@ export default function TablesAdmin() {
             {qrResult && (
                 <div className="modal-overlay" onClick={() => setQrResult(null)}>
                     <div className="card modal" onClick={(e) => e.stopPropagation()}>
-                        <h2 style={{ marginBottom: 12 }}>✅ Table {qrResult.table_number} — Smart Tablet & QR Link</h2>
+                        <h2 style={{ marginBottom: 12, fontSize: "1.1rem", fontWeight: 700 }}>Table {qrResult.table_number} — QR Ordering Link</h2>
                         <p className="text-muted text-sm" style={{ marginBottom: 16 }}>
-                            Scan this QR code or open the link on the Table Tablet device to launch the AI Voice & Touch Ordering Kiosk:
+                            Print and place this QR code on the table so guests can scan and order directly from their phones.
                         </p>
 
-                        <div style={{ display: "flex", justifyContent: "center", marginBottom: 16, background: "white", padding: 16, borderRadius: 8 }}>
+                        <div style={{ display: "flex", justifyContent: "center", marginBottom: 16, background: "#ffffff", padding: 16, borderRadius: 8, border: "1px solid var(--border)" }}>
                             <QRCodeCanvas
                                 id="qr-canvas"
                                 value={`${window.location.origin}${qrResult.kiosk_path || `/table/${qrResult.token}`}`}
@@ -346,7 +352,7 @@ export default function TablesAdmin() {
                         </div>
 
                         <div className="flex gap-2" style={{ marginBottom: 16, justifyContent: "center", flexWrap: "wrap" }}>
-                            <button className="btn btn-outline" onClick={() => {
+                            <button className="btn btn-outline btn-sm" onClick={() => {
                                 const canvas = document.getElementById("qr-canvas") as HTMLCanvasElement;
                                 if (canvas) {
                                     const a = document.createElement("a");
@@ -355,23 +361,26 @@ export default function TablesAdmin() {
                                     a.click();
                                 }
                             }}>
-                                ⬇️ Download QR
+                                <Download size={14} />
+                                <span>Download QR</span>
                             </button>
                             <button
                                 type="button"
-                                className="btn btn-primary"
+                                className="btn btn-primary btn-sm"
                                 onClick={() => launchKioskFullscreen(qrResult.kiosk_path || `/table/${qrResult.token}`)}
                             >
-                                📱 Open Tablet Kiosk UI
+                                <Tablet size={14} />
+                                <span>Open Kiosk UI</span>
                             </button>
                             <a
-                                className="btn btn-outline"
+                                className="btn btn-outline btn-sm"
                                 href={qrResult.wa_link}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 style={{ display: "inline-flex", textDecoration: "none" }}
                             >
-                                💬 WhatsApp Fallback
+                                <ExternalLink size={14} />
+                                <span>WhatsApp Link</span>
                             </a>
                         </div>
 

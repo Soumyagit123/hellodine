@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Upload, Plus, Pencil, Trash2, Star } from "lucide-react";
 import api, { getClientCached, isClientCacheFresh } from "../../api/client";
 import MenuImportModal from "../../components/MenuImportModal";
 import { useBranch } from "../../context/BranchContext";
@@ -212,38 +213,40 @@ export default function MenuAdmin() {
                     <p className="page-sub">Manage food categories, items, prices, and chef bestsellers</p>
                 </div>
                 <div className="flex gap-2">
-                    <button className="btn btn-sm" onClick={() => setShowImportModal(true)}>
-                        🤖 AI Import Menu
+                    <button className="btn btn-outline btn-sm" onClick={() => setShowImportModal(true)}>
+                        <Upload size={14} />
+                        <span>Import Menu</span>
                     </button>
                     <button className="btn btn-primary btn-sm" onClick={() => { setCatName(""); setShowNewCat(true); }}>
-                        + New Category
+                        <Plus size={14} />
+                        <span>New Category</span>
                     </button>
                 </div>
             </div>
 
-            <div style={{ display: "flex", gap: 24, alignItems: "stretch", height: "calc(100vh - 170px)" }}>
+            <div style={{ display: "flex", gap: 20, alignItems: "stretch", height: "calc(100dvh - 160px)", flexWrap: "wrap" }}>
                 {/* Categories sidebar */}
                 <div
                     className="card"
                     style={{
-                        width: 280,
+                        width: 268,
                         flexShrink: 0,
-                        padding: "16px 14px",
-                        background: "#161a2d",
-                        border: "1px solid rgba(255, 255, 255, 0.08)",
-                        borderRadius: 16,
-                        boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
+                        padding: "14px 12px",
+                        background: "var(--bg-card)",
+                        border: "1px solid var(--border)",
+                        borderRadius: "var(--radius)",
+                        boxShadow: "var(--shadow)",
                         height: "100%",
                         display: "flex",
                         flexDirection: "column",
                     }}
                 >
-                    <div className="flex justify-between items-center" style={{ marginBottom: 12, paddingBottom: 10, borderBottom: "1px solid rgba(255, 255, 255, 0.08)", flexShrink: 0 }}>
-                        <span className="text-muted text-xs font-bold" style={{ letterSpacing: "0.08em" }}>CATEGORIES</span>
-                        <span className="badge" style={{ background: "rgba(99, 102, 241, 0.18)", color: "#818cf8" }}>{categories.length}</span>
+                    <div className="flex justify-between items-center" style={{ marginBottom: 10, paddingBottom: 10, borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
+                        <span className="text-muted text-xs" style={{ fontWeight: 700, letterSpacing: "0.06em" }}>CATEGORIES</span>
+                        <span className="badge" style={{ background: "var(--accent-glow)", color: "var(--accent)" }}>{categories.length}</span>
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: 6, overflowY: "auto", paddingRight: 4, flex: 1 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4, overflowY: "auto", paddingRight: 2, flex: 1 }}>
                         {categories.map((c) => (
                             <div
                                 key={c.id}
@@ -251,23 +254,23 @@ export default function MenuAdmin() {
                                     display: "flex",
                                     alignItems: "center",
                                     justifyContent: "space-between",
-                                    background: selectedCat === c.id ? "rgba(99, 102, 241, 0.15)" : "rgba(255, 255, 255, 0.02)",
-                                    border: selectedCat === c.id ? "1px solid #6366f1" : "1px solid rgba(255, 255, 255, 0.04)",
-                                    borderRadius: 10,
-                                    padding: "8px 12px",
-                                    transition: "all 0.15s ease-in-out",
+                                    background: selectedCat === c.id ? "var(--accent-glow)" : "transparent",
+                                    border: selectedCat === c.id ? "1px solid var(--accent)" : "1px solid transparent",
+                                    borderRadius: "var(--radius-sm)",
+                                    padding: "7px 10px",
+                                    transition: "var(--transition)",
                                 }}
                             >
                                 <button
-                                    className="nav-link"
+                                    type="button"
                                     style={{
                                         border: "none",
                                         background: "transparent",
                                         textAlign: "left",
                                         flex: 1,
-                                        fontWeight: selectedCat === c.id ? 700 : 500,
-                                        fontSize: "0.9rem",
-                                        color: selectedCat === c.id ? "#818cf8" : "#e2e8f0",
+                                        fontWeight: selectedCat === c.id ? 600 : 500,
+                                        fontSize: "0.875rem",
+                                        color: selectedCat === c.id ? "var(--accent)" : "var(--text)",
                                         cursor: "pointer",
                                         padding: 0,
                                     }}
@@ -275,10 +278,10 @@ export default function MenuAdmin() {
                                 >
                                     {c.name}
                                 </button>
-                                <div className="flex gap-1" style={{ opacity: selectedCat === c.id ? 1 : 0.65 }}>
+                                <div className="flex gap-1" style={{ opacity: selectedCat === c.id ? 1 : 0.6 }}>
                                     <button
                                         type="button"
-                                        style={{ background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", padding: "2px 4px" }}
+                                        style={{ background: "none", border: "none", cursor: "pointer", padding: "3px 4px", color: "var(--text-muted)", display: "inline-flex" }}
                                         title="Edit Category Name"
                                         onClick={(e) => {
                                             e.stopPropagation();
@@ -286,18 +289,18 @@ export default function MenuAdmin() {
                                             setCatName(c.name);
                                         }}
                                     >
-                                        ✏️
+                                        <Pencil size={13} />
                                     </button>
                                     <button
                                         type="button"
-                                        style={{ background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", padding: "2px 4px", color: "var(--red)" }}
+                                        style={{ background: "none", border: "none", cursor: "pointer", padding: "3px 4px", color: "var(--red)", display: "inline-flex" }}
                                         title="Delete Category"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             deleteCategory(c);
                                         }}
                                     >
-                                        🗑️
+                                        <Trash2 size={13} />
                                     </button>
                                 </div>
                             </div>
@@ -310,8 +313,9 @@ export default function MenuAdmin() {
                     {selectedCat ? (
                         <>
                             <div className="flex justify-between items-center mb-3" style={{ flexShrink: 0 }}>
-                                <span className="text-muted text-sm font-bold">
-                                    {categories.find((c) => c.id === selectedCat)?.name || "Dishes"} ({items.length} items)
+                                <span style={{ fontWeight: 600, fontSize: "0.92rem", color: "var(--text)" }}>
+                                    {categories.find((c) => c.id === selectedCat)?.name || "Dishes"}{" "}
+                                    <span className="text-muted" style={{ fontWeight: 500 }}>({items.length} items)</span>
                                 </span>
                                 <button
                                     className="btn btn-primary btn-sm"
@@ -328,16 +332,17 @@ export default function MenuAdmin() {
                                         setShowNewItem(true);
                                     }}
                                 >
-                                    + Add Food Item
+                                    <Plus size={14} />
+                                    <span>Add Dish</span>
                                 </button>
                             </div>
                             <div
                                 className="card"
                                 style={{
-                                    background: "#161a2d",
-                                    border: "1px solid rgba(255, 255, 255, 0.08)",
-                                    borderRadius: 16,
-                                    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
+                                    background: "var(--bg-card)",
+                                    border: "1px solid var(--border)",
+                                    borderRadius: "var(--radius)",
+                                    boxShadow: "var(--shadow)",
                                     flex: 1,
                                     padding: 0,
                                     overflow: "hidden",
@@ -346,57 +351,64 @@ export default function MenuAdmin() {
                                 }}
                             >
                                 <div style={{ flex: 1, overflowY: "auto", overflowX: "auto" }}>
-                                    <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0 }}>
+                                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
                                         <thead>
                                             <tr>
-                                                <th style={{ position: "sticky", top: 0, zIndex: 10, background: "#161a2d", borderBottom: "1px solid rgba(255, 255, 255, 0.12)" }}>Dish Name</th>
-                                                <th style={{ position: "sticky", top: 0, zIndex: 10, background: "#161a2d", borderBottom: "1px solid rgba(255, 255, 255, 0.12)" }}>Type</th>
-                                                <th style={{ position: "sticky", top: 0, zIndex: 10, background: "#161a2d", borderBottom: "1px solid rgba(255, 255, 255, 0.12)" }}>Price</th>
-                                                <th style={{ position: "sticky", top: 0, zIndex: 10, background: "#161a2d", borderBottom: "1px solid rgba(255, 255, 255, 0.12)" }}>GST</th>
-                                                <th style={{ position: "sticky", top: 0, zIndex: 10, background: "#161a2d", borderBottom: "1px solid rgba(255, 255, 255, 0.12)" }}>⭐ Bestseller</th>
-                                                <th style={{ position: "sticky", top: 0, zIndex: 10, background: "#161a2d", borderBottom: "1px solid rgba(255, 255, 255, 0.12)" }}>Status</th>
-                                                <th style={{ position: "sticky", top: 0, zIndex: 10, background: "#161a2d", borderBottom: "1px solid rgba(255, 255, 255, 0.12)", textAlign: "right" }}>Actions</th>
+                                                <th style={{ position: "sticky", top: 0, zIndex: 10 }}>Dish Name</th>
+                                                <th style={{ position: "sticky", top: 0, zIndex: 10 }}>Type</th>
+                                                <th style={{ position: "sticky", top: 0, zIndex: 10 }}>Price</th>
+                                                <th style={{ position: "sticky", top: 0, zIndex: 10 }}>GST</th>
+                                                <th style={{ position: "sticky", top: 0, zIndex: 10 }}>Bestseller</th>
+                                                <th style={{ position: "sticky", top: 0, zIndex: 10 }}>Status</th>
+                                                <th style={{ position: "sticky", top: 0, zIndex: 10, textAlign: "right" }}>Actions</th>
                                             </tr>
                                         </thead>
                                     <tbody>
                                         {items.length === 0 ? (
                                             <tr>
-                                                <td colSpan={7} className="text-muted text-center" style={{ padding: 24 }}>
-                                                    No dishes in this category yet. Click "+ Add Food Item" above!
+                                                <td colSpan={7} className="text-muted text-center" style={{ padding: 28 }}>
+                                                    No dishes in this category yet. Click "Add Dish" above.
                                                 </td>
                                             </tr>
                                         ) : (
                                             items.map((item) => (
                                                 <tr key={item.id}>
                                                     <td>
-                                                        <div style={{ fontWeight: 600 }}>{item.name}</div>
+                                                        <div style={{ fontWeight: 600, color: "var(--text)" }}>{item.name}</div>
                                                         {item.description && (
-                                                            <div className="text-muted text-sm" style={{ fontSize: "0.78rem" }}>
+                                                            <div className="text-muted" style={{ fontSize: "0.78rem" }}>
                                                                 {item.description}
                                                             </div>
                                                         )}
                                                     </td>
                                                     <td>
                                                         {item.is_veg ? (
-                                                            <span className="badge badge-veg">🟢 Veg</span>
+                                                            <span className="badge badge-veg" style={{ gap: 5 }}>
+                                                                <span className="fssai-mark fssai-veg" style={{ width: 11, height: 11 }} />
+                                                                <span>Veg</span>
+                                                            </span>
                                                         ) : (
-                                                            <span className="badge badge-nonveg">🔴 Non-Veg</span>
+                                                            <span className="badge badge-nonveg" style={{ gap: 5 }}>
+                                                                <span className="fssai-mark fssai-nonveg" style={{ width: 11, height: 11 }} />
+                                                                <span>Non-Veg</span>
+                                                            </span>
                                                         )}
                                                     </td>
-                                                    <td>₹{Number(item.base_price).toFixed(2)}</td>
+                                                    <td style={{ fontWeight: 600 }}>₹{Number(item.base_price).toFixed(2)}</td>
                                                     <td>{item.gst_percent}%</td>
                                                     <td>
                                                         <button
                                                             className={`btn btn-sm ${item.is_bestseller ? "btn-primary" : "btn-outline"}`}
-                                                            style={{ fontSize: "0.75rem", padding: "4px 10px" }}
+                                                            style={{ fontSize: "0.75rem", padding: "4px 9px" }}
                                                             onClick={() => toggleBestseller(item)}
                                                             title="Toggle Chef Recommendation"
                                                         >
-                                                            {item.is_bestseller ? "⭐ Bestseller" : "☆ Mark Best"}
+                                                            <Star size={12} fill={item.is_bestseller ? "currentColor" : "none"} />
+                                                            <span>{item.is_bestseller ? "Bestseller" : "Mark Best"}</span>
                                                         </button>
                                                     </td>
                                                     <td>
-                                                        <span style={{ color: item.is_available ? "var(--green)" : "var(--red)", fontWeight: 600 }}>
+                                                        <span className={`badge ${item.is_available ? "badge-ready" : "badge-cancelled"}`}>
                                                             {item.is_available ? "Available" : "Disabled"}
                                                         </span>
                                                     </td>
@@ -426,7 +438,8 @@ export default function MenuAdmin() {
                                                                     });
                                                                 }}
                                                             >
-                                                                ✏️ Edit
+                                                                <Pencil size={12} />
+                                                                <span>Edit</span>
                                                             </button>
                                                             <button
                                                                 className="btn btn-outline btn-sm"
@@ -434,7 +447,8 @@ export default function MenuAdmin() {
                                                                 title="Delete Dish"
                                                                 onClick={() => deleteItem(item)}
                                                             >
-                                                                🗑️ Delete
+                                                                <Trash2 size={12} />
+                                                                <span>Delete</span>
                                                             </button>
                                                         </div>
                                                     </td>
@@ -447,7 +461,7 @@ export default function MenuAdmin() {
                             </div>
                         </>
                     ) : (
-                        <p className="text-muted">← Select a category to view dishes</p>
+                        <p className="text-muted">Select a category to view dishes</p>
                     )}
                 </div>
             </div>
@@ -481,7 +495,7 @@ export default function MenuAdmin() {
             {editingCategory && (
                 <div className="modal-overlay" onClick={() => !submitting && setEditingCategory(null)}>
                     <div className="card modal" onClick={(e) => e.stopPropagation()}>
-                        <h2 style={{ marginBottom: 20 }}>✏️ Edit Category Name</h2>
+                        <h2 style={{ marginBottom: 20, fontSize: "1.15rem", fontWeight: 700 }}>Edit Category Name</h2>
                         <div className="input-group">
                             <label className="input-label">Category Name</label>
                             <input
@@ -506,7 +520,7 @@ export default function MenuAdmin() {
                 <div className="modal-overlay" onClick={() => { if (!submitting) { setShowNewItem(false); setEditingItem(null); } }}>
                     <div className="card modal" onClick={(e) => e.stopPropagation()}>
                         <h2 style={{ marginBottom: 20 }}>
-                            {editingItem ? `✏️ Edit: ${editingItem.name}` : "+ Add New Menu Item"}
+                            {editingItem ? `Edit Dish: ${editingItem.name}` : "Add New Menu Item"}
                         </h2>
                         <div className="input-group">
                             <label className="input-label">Dish Name</label>
@@ -563,8 +577,8 @@ export default function MenuAdmin() {
                                     value={itemForm.is_veg ? "veg" : "nonveg"}
                                     onChange={(e) => setItemForm({ ...itemForm, is_veg: e.target.value === "veg" })}
                                 >
-                                    <option value="veg">🟢 Pure Veg</option>
-                                    <option value="nonveg">🔴 Non-Veg</option>
+                                    <option value="veg">Pure Veg</option>
+                                    <option value="nonveg">Non-Veg</option>
                                 </select>
                             </div>
                             <div className="input-group">
@@ -591,7 +605,7 @@ export default function MenuAdmin() {
                                     checked={itemForm.is_bestseller}
                                     onChange={(e) => setItemForm({ ...itemForm, is_bestseller: e.target.checked })}
                                 />
-                                ⭐ Mark as Chef's Bestseller (Recommended by AI Bot to customers)
+                                Mark as Chef's Bestseller (Recommended to customers)
                             </label>
                         </div>
 

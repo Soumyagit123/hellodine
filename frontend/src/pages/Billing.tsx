@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { RefreshCw, CheckCircle2, CreditCard } from "lucide-react";
 import api, { WS_BASE_URL } from "../api/client";
 
 type Bill = {
@@ -56,7 +57,7 @@ function PayModal({ bill, onClose, onPaid }: { bill: Bill; onClose: () => void; 
     return (
         <div className="modal-overlay" onClick={onClose}>
             <div className="card modal" onClick={(e) => e.stopPropagation()}>
-                <h2 style={{ marginBottom: 20 }}>💳 Mark Payment — {bill.bill_number}</h2>
+                <h2 style={{ marginBottom: 20, fontSize: "1.15rem", fontWeight: 700 }}>Record Payment — {bill.bill_number}</h2>
 
                 <div style={{ background: "var(--bg-base)", borderRadius: 8, padding: "14px", marginBottom: 20 }}>
                     <div className="flex justify-between text-sm"><span className="text-muted">Subtotal</span><span>₹{Number(bill.subtotal).toFixed(2)}</span></div>
@@ -70,9 +71,9 @@ function PayModal({ bill, onClose, onPaid }: { bill: Bill; onClose: () => void; 
                 <div className="input-group">
                     <label className="input-label">Payment Method</label>
                     <select className="select" style={{ width: "100%" }} value={method} onChange={(e) => setMethod(e.target.value)}>
-                        <option value="CASH">💵 Cash</option>
-                        <option value="UPI">📱 UPI</option>
-                        <option value="CARD">💳 Card</option>
+                        <option value="CASH">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="CARD">Card</option>
                     </select>
                 </div>
                 <div className="input-group">
@@ -91,7 +92,7 @@ function PayModal({ bill, onClose, onPaid }: { bill: Bill; onClose: () => void; 
                 <div className="flex gap-2">
                     <button className="btn btn-outline" onClick={onClose} style={{ flex: 1 }}>Cancel</button>
                     <button className="btn btn-success" onClick={pay} disabled={loading} style={{ flex: 1 }}>
-                        {loading ? "Processing…" : "✅ Mark Paid"}
+                        {loading ? "Processing…" : "Mark Paid"}
                     </button>
                 </div>
             </div>
@@ -261,7 +262,10 @@ export default function Billing() {
                 <div className="flex gap-2">
                     <div className="pulse" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--green)", margin: "auto 0" }} />
                     <span className="text-sm text-muted" style={{ margin: "auto 4px auto 0" }}>Live Cashier Feed</span>
-                    <button className="btn btn-outline btn-sm" onClick={() => fetchBills()}>🔄 Refresh</button>
+                    <button className="btn btn-outline btn-sm" onClick={() => fetchBills()}>
+                        <RefreshCw size={14} />
+                        <span>Refresh</span>
+                    </button>
                 </div>
             </div>
 
@@ -272,7 +276,7 @@ export default function Billing() {
                             key={n.id}
                             className="card"
                             style={{
-                                background: "linear-gradient(90deg, rgba(35,209,139,0.18) 0%, rgba(26,26,46,0.95) 100%)",
+                                background: "var(--green-bg)",
                                 border: "1px solid var(--green)",
                                 padding: "14px 18px",
                                 display: "flex",
@@ -342,30 +346,31 @@ export default function Billing() {
                 <>
                     {unpaidBills.length === 0 && (
                         <div className="card" style={{ textAlign: "center", padding: 40 }}>
-                            <p style={{ fontSize: "2rem" }}>🎉</p>
+                            <CheckCircle2 size={32} style={{ color: "var(--green)", margin: "0 auto 8px" }} />
                             <p className="text-muted mt-2">No pending bills right now.</p>
                         </div>
                     )}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
                         {unpaidBills.map((bill) => (
-                            <div key={bill.id} className="card" style={{ cursor: "pointer", border: "1px solid rgba(255,95,87,0.3)" }} onClick={() => setSelected(bill)}>
+                            <div key={bill.id} className="card" style={{ cursor: "pointer", borderColor: "var(--border-strong)" }} onClick={() => setSelected(bill)}>
                                 <div className="flex justify-between items-center">
-                                    <span style={{ fontWeight: 800, fontSize: "1.1rem" }}>{bill.bill_number}</span>
-                                    <span className="badge" style={{ background: "rgba(255,95,87,0.1)", color: "var(--red)" }}>UNPAID</span>
+                                    <span style={{ fontWeight: 700, fontSize: "1rem" }}>{bill.bill_number}</span>
+                                    <span className="badge badge-cancelled">UNPAID</span>
                                 </div>
                                 <div className="text-muted text-sm mt-1">
                                     Table: <strong>T{bill.table_number || bill.table_id.slice(-6)}</strong>
-                                    {bill.customer_name ? ` · 👤 ${bill.customer_name}` : ""}
+                                    {bill.customer_name ? ` · ${bill.customer_name}` : ""}
                                 </div>
-                                <div style={{ marginTop: 16, borderTop: "1px solid var(--border)", paddingTop: 12 }}>
+                                <div style={{ marginTop: 14, borderTop: "1px solid var(--border)", paddingTop: 12, fontVariantNumeric: "tabular-nums" }}>
                                     <div className="flex justify-between text-sm"><span className="text-muted">Subtotal</span><span>₹{Number(bill.subtotal).toFixed(2)}</span></div>
                                     <div className="flex justify-between text-sm mt-1"><span className="text-muted">GST</span><span>₹{(Number(bill.cgst_amount) + Number(bill.sgst_amount)).toFixed(2)}</span></div>
-                                    <div className="flex justify-between mt-2" style={{ fontWeight: 800, fontSize: "1.2rem", color: "var(--text)" }}>
+                                    <div className="flex justify-between mt-2" style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text)" }}>
                                         <span>Total</span><span>₹{Number(bill.total).toFixed(2)}</span>
                                     </div>
                                 </div>
-                                <button className="btn btn-success" style={{ width: "100%", marginTop: 14, justifyContent: "center" }}>
-                                    💳 Mark as Paid
+                                <button className="btn btn-success" style={{ width: "100%", marginTop: 14 }}>
+                                    <CreditCard size={14} />
+                                    <span>Mark as Paid</span>
                                 </button>
                             </div>
                         ))}
@@ -416,7 +421,7 @@ export default function Billing() {
                                             <td style={{ padding: "12px 20px" }}>
                                                 {b.status === "PAID"
                                                     ? <span className="badge" style={{ background: "rgba(52,199,89,0.15)", color: "var(--green)" }}>PAID</span>
-                                                    : <span className="badge" style={{ background: "rgba(255,95,87,0.15)", color: "var(--red)" }}>UNPAID</span>
+                                                    : <span className="badge badge-cancelled">UNPAID</span>
                                                 }
                                             </td>
                                         </tr>

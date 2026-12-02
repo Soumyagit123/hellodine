@@ -143,12 +143,12 @@ export default function MenuImportModal({ branchId, onClose, onSuccess }: MenuIm
             <div
                 onClick={(e) => e.stopPropagation()}
                 style={{
-                    background: "#131722",
-                    border: "1px solid #2a3142",
-                    borderRadius: 16,
+                    background: "var(--bg-card)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--radius)",
                     padding: 24,
-                    color: "#f1f5f9",
-                    boxShadow: "0 24px 60px rgba(0, 0, 0, 0.65)",
+                    color: "var(--text)",
+                    boxShadow: "var(--shadow-md)",
                     maxWidth: manifest ? 1020 : 540,
                     width: "95%",
                     maxHeight: "90vh",

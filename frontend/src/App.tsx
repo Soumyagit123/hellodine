@@ -1,5 +1,21 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate } from "react-router-dom";
+import {
+    UtensilsCrossed,
+    Tablet,
+    Receipt,
+    BookOpen,
+    Armchair,
+    Users,
+    BarChart3,
+    Building2,
+    Globe,
+    KeyRound,
+    LogOut,
+    Menu as MenuIcon,
+    Moon,
+    Sun,
+} from "lucide-react";
 import { BranchProvider, useBranch } from "./context/BranchContext";
 import client from "./api/client";
 
@@ -63,7 +79,19 @@ function BranchSelector() {
     );
 }
 
-function Sidebar({ isOpen, hideSidebar, openPasswordModal }: { isOpen: boolean; hideSidebar: () => void; openPasswordModal: () => void }) {
+function Sidebar({
+    isOpen,
+    hideSidebar,
+    openPasswordModal,
+    theme,
+    toggleTheme,
+}: {
+    isOpen: boolean;
+    hideSidebar: () => void;
+    openPasswordModal: () => void;
+    theme: "light" | "dark";
+    toggleTheme: () => void;
+}) {
     const navigate = useNavigate();
     const role = getRole();
     const staff = JSON.parse(localStorage.getItem("hd_staff") || "{}");
@@ -104,21 +132,23 @@ function Sidebar({ isOpen, hideSidebar, openPasswordModal }: { isOpen: boolean; 
 
     return (
         <aside className={`sidebar ${isOpen ? "open" : ""}`}>
-            <div className="logo" style={{ flexDirection: "column", alignItems: "flex-start", height: "auto", padding: "8px 14px 12px", marginBottom: "10px", flexShrink: 0 }}>
+            <div className="logo" style={{ flexDirection: "column", alignItems: "flex-start", height: "auto", gap: "2px", flexShrink: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                     <div className="logo-dot" />
-                    <span style={{ fontSize: "1.1rem", fontWeight: 800 }}>{staff.restaurant_name || "HelloDine"}</span>
+                    <span style={{ fontSize: "1.02rem", fontWeight: 700, letterSpacing: "-0.02em" }}>{staff.restaurant_name || "HelloDine"}</span>
                 </div>
                 {staff.restaurant_name && (
-                    <div style={{ fontSize: "0.65rem", color: "var(--accent)", fontWeight: 600, marginLeft: "20px", marginTop: "-2px" }}>
-                        by HelloDine
+                    <div style={{ fontSize: "0.68rem", color: "var(--text-muted)", fontWeight: 500, marginLeft: "16px" }}>
+                        Powered by HelloDine
                     </div>
                 )}
             </div>
 
-            <div style={{ padding: "0 14px", marginBottom: "8px", flexShrink: 0 }}>
-                <div style={{ fontSize: "0.85rem", fontWeight: 700 }}>{staff.name}</div>
-                <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>{staff.role}</div>
+            <div style={{ padding: "6px 10px 10px", marginBottom: "4px", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
+                <div style={{ fontSize: "0.84rem", fontWeight: 600, color: "var(--text)" }}>{staff.name}</div>
+                <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginTop: "1px" }}>
+                    {(staff.role || "").replace(/_/g, " ")}
+                </div>
             </div>
 
             <div className="sidebar-nav">
@@ -126,55 +156,78 @@ function Sidebar({ isOpen, hideSidebar, openPasswordModal }: { isOpen: boolean; 
 
                 {role !== "SYSTEM_ADMIN" && (
                     <NavLink to="/orders" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
-                        🍽️ Orders
+                        <UtensilsCrossed size={16} strokeWidth={1.9} />
+                        <span>Orders</span>
                     </NavLink>
                 )}
 
                 {(role === "SUPER_ADMIN" || role === "BRANCH_ADMIN") && (
-                    <button type="button" className="nav-link" onClick={openKioskFullscreen} style={{ flexShrink: 0, textAlign: "left" }}>
-                        📱 Table Kiosk UI
+                    <button type="button" className="nav-link" onClick={openKioskFullscreen} style={{ flexShrink: 0 }}>
+                        <Tablet size={16} strokeWidth={1.9} />
+                        <span>Table Kiosk</span>
                     </button>
                 )}
 
-
                 {(role === "CASHIER" || role === "BRANCH_ADMIN" || role === "SUPER_ADMIN") && (
                     <NavLink to="/billing" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
-                        💰 Billing
+                        <Receipt size={16} strokeWidth={1.9} />
+                        <span>Billing</span>
                     </NavLink>
                 )}
 
                 {(role === "BRANCH_ADMIN" || role === "SUPER_ADMIN") && (
                     <>
-                        <div style={{ margin: "12px 0 4px", fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--text-muted)", padding: "0 14px", flexShrink: 0 }}>
-                            Admin
-                        </div>
-                        <NavLink to="/admin/menu" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>📋 Menu</NavLink>
-                        <NavLink to="/admin/tables" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>🪑 Tables</NavLink>
-                        <NavLink to="/admin/staff" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>👤 Staff</NavLink>
-                        <NavLink to="/admin/report" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>📊 Daily Report</NavLink>
+                        <div className="sidebar-section-label">Management</div>
+                        <NavLink to="/admin/menu" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                            <BookOpen size={16} strokeWidth={1.9} />
+                            <span>Menu</span>
+                        </NavLink>
+                        <NavLink to="/admin/tables" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                            <Armchair size={16} strokeWidth={1.9} />
+                            <span>Tables & QR</span>
+                        </NavLink>
+                        <NavLink to="/admin/staff" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                            <Users size={16} strokeWidth={1.9} />
+                            <span>Staff</span>
+                        </NavLink>
+                        <NavLink to="/admin/report" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                            <BarChart3 size={16} strokeWidth={1.9} />
+                            <span>Daily Report</span>
+                        </NavLink>
                         {role === "SUPER_ADMIN" && (
-                            <NavLink to="/admin/branches" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>🏘️ Branches</NavLink>
+                            <NavLink to="/admin/branches" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                                <Building2 size={16} strokeWidth={1.9} />
+                                <span>Branches</span>
+                            </NavLink>
                         )}
                     </>
                 )}
 
                 {role === "SYSTEM_ADMIN" && (
                     <>
-                        <div style={{ margin: "12px 0 4px", fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--accent)", padding: "0 14px", flexShrink: 0 }}>
-                            Provider
-                        </div>
-                        <NavLink to="/system" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>🌐 System Dashboard</NavLink>
+                        <div className="sidebar-section-label">Platform</div>
+                        <NavLink to="/system" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                            <Globe size={16} strokeWidth={1.9} />
+                            <span>System Dashboard</span>
+                        </NavLink>
                     </>
                 )}
             </div>
 
             <div className="sidebar-footer">
-                <button className="nav-link" onClick={() => { hideSidebar(); openPasswordModal(); }} style={{ color: "var(--orange)", flexShrink: 0 }}>
-                    🔐 Change Password
+                <button type="button" className="nav-link" onClick={toggleTheme} style={{ flexShrink: 0 }}>
+                    {theme === "dark" ? <Sun size={16} strokeWidth={1.9} /> : <Moon size={16} strokeWidth={1.9} />}
+                    <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+                </button>
+
+                <button className="nav-link" onClick={() => { hideSidebar(); openPasswordModal(); }} style={{ flexShrink: 0 }}>
+                    <KeyRound size={16} strokeWidth={1.9} />
+                    <span>Change Password</span>
                 </button>
 
                 <button className="nav-link" onClick={logout} style={{ color: "var(--red)", flexShrink: 0 }}>
-                    🚪 Logout
+                    <LogOut size={16} strokeWidth={1.9} style={{ color: "var(--red)" }} />
+                    <span>Sign Out</span>
                 </button>
             </div>
         </aside>
@@ -228,7 +281,7 @@ function PasswordModal({ onClose }: { onClose: () => void }) {
     );
 }
 
-function ProtectedLayout() {
+function ProtectedLayout({ theme, toggleTheme }: { theme: "light" | "dark"; toggleTheme: () => void }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [showPasswordModal, setShowPasswordModal] = useState(false);
 
@@ -244,13 +297,24 @@ function ProtectedLayout() {
     return (
         <div className="app-shell">
             <div className={`sidebar-overlay ${sidebarOpen ? "show" : ""}`} onClick={() => setSidebarOpen(false)} />
-            <Sidebar isOpen={sidebarOpen} hideSidebar={() => setSidebarOpen(false)} openPasswordModal={() => setShowPasswordModal(true)} />
+            <Sidebar
+                isOpen={sidebarOpen}
+                hideSidebar={() => setSidebarOpen(false)}
+                openPasswordModal={() => setShowPasswordModal(true)}
+                theme={theme}
+                toggleTheme={toggleTheme}
+            />
             <main className="main-content">
                 <header className="mobile-header">
-                    <button className="menu-btn" onClick={() => setSidebarOpen(true)}>☰</button>
-                    <div className="logo-text" style={{ fontSize: "1rem" }}>
+                    <button className="menu-btn" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+                        <MenuIcon size={18} />
+                    </button>
+                    <div className="logo-text" style={{ fontSize: "0.95rem", flex: 1 }}>
                         {JSON.parse(localStorage.getItem("hd_staff") || "{}").restaurant_name || "HelloDine"}
                     </div>
+                    <button className="menu-btn" onClick={toggleTheme} aria-label="Toggle theme" title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}>
+                        {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                    </button>
                 </header>
                 <Routes>
                     <Route path="/" element={<Navigate to={getDefaultHomePath(getRole())} replace />} />
@@ -339,6 +403,20 @@ function PageLoader() {
 }
 
 export default function App() {
+    const [theme, setTheme] = useState<"light" | "dark">(() => {
+        const saved = localStorage.getItem("hd_theme");
+        return saved === "dark" ? "dark" : "light";
+    });
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("hd_theme", theme);
+    }, [theme]);
+
+    function toggleTheme() {
+        setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    }
+
     return (
         <BranchProvider>
             <BrowserRouter>
@@ -347,7 +425,7 @@ export default function App() {
                         <Route path="/login" element={<Login />} />
                         <Route path="/kiosk" element={<TableKiosk />} />
                         <Route path="/table/:token" element={<TableKiosk />} />
-                        <Route path="/*" element={<ProtectedLayout />} />
+                        <Route path="/*" element={<ProtectedLayout theme={theme} toggleTheme={toggleTheme} />} />
                     </Routes>
                 </Suspense>
             </BrowserRouter>

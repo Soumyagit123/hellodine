@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import api, { getClientCached, isClientCacheFresh } from "../../api/client";
 import { useBranch } from "../../context/BranchContext";
 
@@ -267,7 +268,8 @@ export default function StaffAdmin() {
                                                     });
                                                 }}
                                             >
-                                                ✏️ Edit
+                                                <Pencil size={12} />
+                                                <span>Edit</span>
                                             </button>
                                             <button
                                                 className="btn btn-outline btn-sm"
@@ -275,7 +277,8 @@ export default function StaffAdmin() {
                                                 title="Delete Staff"
                                                 onClick={() => deleteStaff(s)}
                                             >
-                                                🗑️ Delete
+                                                <Trash2 size={12} />
+                                                <span>Delete</span>
                                             </button>
                                         </div>
                                     </td>
@@ -372,7 +375,7 @@ export default function StaffAdmin() {
             {editingStaff && (
                 <div className="modal-overlay" onClick={() => setEditingStaff(null)}>
                     <div className="card modal" onClick={(e) => e.stopPropagation()}>
-                        <h2 style={{ marginBottom: 20 }}>✏️ Edit Staff: {editingStaff.name}</h2>
+                        <h2 style={{ marginBottom: 20, fontSize: "1.15rem", fontWeight: 700 }}>Edit Staff: {editingStaff.name}</h2>
                         <div className="input-group">
                             <label className="input-label">Full Name</label>
                             <input

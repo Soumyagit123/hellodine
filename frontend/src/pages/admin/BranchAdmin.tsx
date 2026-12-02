@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Pencil, Trash2, Check, CreditCard } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import client, { getClientCached, isClientCacheFresh } from "../../api/client";
 
@@ -293,27 +294,26 @@ export default function BranchAdmin() {
                             <h3 style={{ fontSize: "1.2rem", fontWeight: 700 }}>{b.name}</h3>
                             <span className="badge-ready">ACTIVE</span>
                         </div>
-                        <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", lineHeight: "1.6", marginBottom: "16px" }}>
-                            📍 {b.address}<br />
+                        <p style={{ color: "var(--text-muted)", fontSize: "0.86rem", lineHeight: "1.6", marginBottom: "14px" }}>
+                            {b.address}<br />
                             {b.city}, {b.state} - {b.pincode}
                         </p>
                         {b.gstin && (
-                            <div style={{ fontSize: "0.8rem", color: "var(--accent)", marginBottom: "16px" }}>
-                                🧾 GSTIN: {b.gstin}
+                            <div style={{ fontSize: "0.78rem", color: "var(--accent)", fontWeight: 600, marginBottom: "14px" }}>
+                                GSTIN: {b.gstin}
                             </div>
                         )}
-                        <div style={{ borderTop: "1px solid var(--border)", paddingTop: "16px", display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                        <div style={{ borderTop: "1px solid var(--border)", paddingTop: "14px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
                             <button
-                                className="btn-primary"
-                                style={{ padding: "8px 14px", fontSize: "0.8rem", flex: 1 }}
+                                className="btn btn-primary btn-sm"
+                                style={{ flex: 1 }}
                                 onClick={() => selectBranch(b)}
                                 title="Set active branch and open Tables Management"
                             >
-                                ⚡ Manage This Branch
+                                Manage Branch
                             </button>
                             <button
-                                className="btn-secondary"
-                                style={{ padding: "8px 14px", fontSize: "0.8rem" }}
+                                className="btn btn-outline btn-sm"
                                 title="Edit Branch Information"
                                 onClick={() => {
                                     setEditingBranch(b);
@@ -327,15 +327,16 @@ export default function BranchAdmin() {
                                     });
                                 }}
                             >
-                                ✏️ Edit
+                                <Pencil size={13} />
+                                <span>Edit</span>
                             </button>
                             <button
-                                className="btn-secondary"
-                                style={{ padding: "8px 12px", fontSize: "0.8rem", color: "var(--red)", borderColor: "rgba(255,95,87,0.3)" }}
+                                className="btn btn-outline btn-sm"
+                                style={{ color: "var(--red)", borderColor: "var(--red)" }}
                                 title="Delete Branch"
                                 onClick={() => handleDeleteBranch(b)}
                             >
-                                🗑️
+                                <Trash2 size={13} />
                             </button>
                         </div>
                     </div>
@@ -347,7 +348,7 @@ export default function BranchAdmin() {
                 <div className="modal-overlay" onClick={() => setEditingBranch(null)}>
                     <div className="card modal" style={{ maxWidth: "550px" }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                            <h2 style={{ fontSize: "1.3rem", fontWeight: 700 }}>✏️ Edit Branch: {editingBranch.name}</h2>
+                            <h2 style={{ fontSize: "1.15rem", fontWeight: 700 }}>Edit Branch: {editingBranch.name}</h2>
                             <button className="btn-secondary" onClick={() => setEditingBranch(null)}>✕</button>
                         </div>
                         <form onSubmit={handleUpdate} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
@@ -487,7 +488,7 @@ export default function BranchAdmin() {
                             <div
                                 key={plan.id}
                                 style={{
-                                    background: "rgba(255,255,255,0.03)",
+                                    background: "var(--bg-subtle)",
                                     border: isCurrent ? "2px solid var(--green)" : "1px solid var(--border)",
                                     borderRadius: "14px",
                                     padding: "20px",
@@ -507,7 +508,10 @@ export default function BranchAdmin() {
                                     </div>
                                     <ul style={{ paddingLeft: "18px", fontSize: "0.83rem", color: "var(--text-muted)", lineHeight: 1.6, marginBottom: "18px" }}>
                                         {(plan.features || []).map((f: string, idx: number) => (
-                                            <li key={idx}>✅ {f}</li>
+                                            <li key={idx} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                                <Check size={13} style={{ color: "var(--green)", flexShrink: 0 }} />
+                                                <span>{f}</span>
+                                            </li>
                                         ))}
                                     </ul>
                                 </div>
@@ -516,7 +520,8 @@ export default function BranchAdmin() {
                                     style={{ width: "100%", justifyContent: "center" }}
                                     onClick={() => setSelectedPlanForPay(plan)}
                                 >
-                                    {isCurrent ? "💳 Renew Current Plan" : "⚡ Subscribe / Upgrade via UPI QR"}
+                                    <CreditCard size={14} />
+                                    <span>{isCurrent ? "Renew Current Plan" : "Subscribe / Upgrade"}</span>
                                 </button>
                             </div>
                         );
@@ -528,7 +533,7 @@ export default function BranchAdmin() {
             {selectedPlanForPay && saasConfig && (
                 <div className="modal-overlay" onClick={() => setSelectedPlanForPay(null)}>
                     <div className="card modal" style={{ maxWidth: "460px", textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
-                        <h2 style={{ marginBottom: "6px" }}>💳 Subscribe: {selectedPlanForPay.name}</h2>
+                        <h2 style={{ marginBottom: "6px", fontSize: "1.15rem", fontWeight: 700 }}>Subscribe: {selectedPlanForPay.name}</h2>
                         <p className="text-muted text-sm" style={{ marginBottom: "16px" }}>
                             Scan with GPay, PhonePe, or Paytm to pay <strong>{saasConfig.owner_name}</strong> (0% Gateway Fee):
                         </p>
@@ -569,7 +574,7 @@ export default function BranchAdmin() {
                                     Cancel
                                 </button>
                                 <button type="submit" className="btn btn-success" style={{ flex: 1 }} disabled={submittingRenewal}>
-                                    {submittingRenewal ? "Submitting…" : "✅ Submit Payment UTR"}
+                                    {submittingRenewal ? "Submitting…" : "Submit Payment UTR"}
                                 </button>
                             </div>
                         </form>

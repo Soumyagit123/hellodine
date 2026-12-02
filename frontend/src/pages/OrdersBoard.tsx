@@ -5,11 +5,11 @@ import { useBranch } from "../context/BranchContext";
 
 
 const COLUMNS = [
-    { status: "NEW", label: "🆕 New", color: "var(--blue)" },
-    { status: "ACCEPTED", label: "✅ Accepted", color: "var(--yellow)" },
-    { status: "PREPARING", label: "👨‍🍳 Preparing", color: "var(--orange)" },
-    { status: "READY", label: "🔔 Ready", color: "var(--green)" },
-    { status: "SERVED", label: "🍽️ Served", color: "var(--text-muted)" },
+    { status: "NEW", label: "New", color: "var(--blue)" },
+    { status: "ACCEPTED", label: "Accepted", color: "var(--yellow)" },
+    { status: "PREPARING", label: "Preparing", color: "var(--orange)" },
+    { status: "READY", label: "Ready", color: "var(--green)" },
+    { status: "SERVED", label: "Served", color: "var(--text-muted)" },
 ];
 
 const NEXT_STATUS: Record<string, string> = {
@@ -104,7 +104,7 @@ function OrderCard({
                     padding: "8px 12px", 
                     cursor: "pointer", 
                     opacity: 0.8,
-                    background: "rgba(255, 255, 255, 0.03)" 
+                    background: "var(--bg-subtle)" 
                 }}
                 onClick={() => setIsExpanded(true)}
                 title="Click to view details"
@@ -605,11 +605,11 @@ export default function OrdersBoard() {
                             >
                                 <option value="ALL">All Statuses</option>
                                 <option value="ACTIVE">🔥 Active (Kitchen + Ready)</option>
-                                <option value="SERVED">🍽️ Served</option>
-                                <option value="NEW">🆕 New</option>
-                                <option value="ACCEPTED">✅ Accepted</option>
-                                <option value="PREPARING">👨‍🍳 Preparing</option>
-                                <option value="READY">🔔 Ready</option>
+                                <option value="SERVED">Served</option>
+                                <option value="NEW">New</option>
+                                <option value="ACCEPTED">Accepted</option>
+                                <option value="PREPARING">Preparing</option>
+                                <option value="READY">Ready</option>
                                 <option value="CANCELLED">❌ Cancelled</option>
                             </select>
                         </div>
@@ -645,8 +645,8 @@ export default function OrdersBoard() {
                                     className="btn btn-sm"
                                     style={{
                                         padding: "7px 10px",
-                                        background: servedFilterMode === "all" ? "var(--accent)" : "rgba(255,255,255,0.06)",
-                                        color: servedFilterMode === "all" ? "#fff" : "var(--text-muted)",
+                                        background: servedFilterMode === "all" ? "var(--accent)" : "var(--bg-card2)",
+                                        color: servedFilterMode === "all" ? "#fff" : "var(--text-secondary)",
                                     }}
                                     onClick={() => setServedFilterMode("all")}
                                 >
@@ -657,8 +657,8 @@ export default function OrdersBoard() {
                                     className="btn btn-sm"
                                     style={{
                                         padding: "7px 10px",
-                                        background: servedFilterMode === "today" ? "var(--accent)" : "rgba(255,255,255,0.06)",
-                                        color: servedFilterMode === "today" ? "#fff" : "var(--text-muted)",
+                                        background: servedFilterMode === "today" ? "var(--accent)" : "var(--bg-card2)",
+                                        color: servedFilterMode === "today" ? "#fff" : "var(--text-secondary)",
                                     }}
                                     onClick={() => setServedFilterMode("today")}
                                 >
@@ -678,10 +678,10 @@ export default function OrdersBoard() {
                                         padding: "6px 8px",
                                         fontSize: "0.8rem",
                                         borderRadius: 6,
-                                        background: servedFilterMode === "date" ? "rgba(108,99,255,0.2)" : "var(--bg-base)",
-                                        border: servedFilterMode === "date" ? "1px solid var(--accent)" : "1px solid var(--border)",
+                                        background: servedFilterMode === "date" ? "var(--accent-glow)" : "var(--bg-card)",
+                                        border: servedFilterMode === "date" ? "1px solid var(--accent)" : "1px solid var(--border-strong)",
                                         color: "var(--text)",
-                                        colorScheme: "dark",
+                                        colorScheme: "light",
                                     }}
                                 />
                             </div>
@@ -759,7 +759,7 @@ export default function OrdersBoard() {
                                                             fontWeight: 800,
                                                             padding: "3px 10px",
                                                             borderRadius: 6,
-                                                            background: "rgba(108, 99, 255, 0.15)",
+                                                            background: "var(--accent-glow)",
                                                             color: "var(--accent)",
                                                         }}
                                                     >
@@ -838,7 +838,7 @@ export default function OrdersBoard() {
                     className="card"
                     style={{
                         marginBottom: 18,
-                        background: "linear-gradient(90deg, rgba(255,159,67,0.18), rgba(108,99,255,0.18))",
+                        background: "var(--orange-bg)",
                         border: "1px solid var(--orange)",
                         display: "flex",
                         justifyContent: "space-between",
@@ -886,13 +886,13 @@ export default function OrdersBoard() {
                                     <span style={{ color: col.color }}>
                                         {col.status === "SERVED"
                                             ? servedFilterMode === "all"
-                                                ? "🍽️ Served (All)"
+                                                ? "Served (All)"
                                                 : servedFilterMode === "date"
-                                                ? `🍽️ Served (${servedFilterDate})`
-                                                : "🍽️ Served (Today)"
+                                                ? `Served (${servedFilterDate})`
+                                                : "Served (Today)"
                                             : col.label}
                                     </span>
-                                    <span style={{ background: col.color, color: "#0f0f1a", borderRadius: "999px", padding: "1px 8px", fontSize: "0.75rem", fontWeight: 700 }}>
+                                    <span style={{ background: col.color, color: "#ffffff", borderRadius: "999px", padding: "1px 8px", fontSize: "0.72rem", fontWeight: 700 }}>
                                         {colOrders.length}
                                     </span>
                                 </div>
@@ -904,7 +904,7 @@ export default function OrdersBoard() {
                                             gap: 4,
                                             flexWrap: "wrap",
                                             paddingTop: 4,
-                                            borderTop: "1px solid rgba(255,255,255,0.06)",
+                                            borderTop: "1px solid var(--border)",
                                         }}
                                     >
                                         <button
@@ -914,8 +914,8 @@ export default function OrdersBoard() {
                                                 padding: "3px 8px",
                                                 fontSize: "0.7rem",
                                                 borderRadius: 6,
-                                                background: servedFilterMode === "today" ? "var(--accent)" : "rgba(255,255,255,0.06)",
-                                                color: servedFilterMode === "today" ? "#fff" : "var(--text-muted)",
+                                                background: servedFilterMode === "today" ? "var(--accent)" : "var(--bg-card2)",
+                                                color: servedFilterMode === "today" ? "#fff" : "var(--text-secondary)",
                                             }}
                                             onClick={() => setServedFilterMode("today")}
                                         >
@@ -928,8 +928,8 @@ export default function OrdersBoard() {
                                                 padding: "3px 8px",
                                                 fontSize: "0.7rem",
                                                 borderRadius: 6,
-                                                background: servedFilterMode === "all" ? "var(--accent)" : "rgba(255,255,255,0.06)",
-                                                color: servedFilterMode === "all" ? "#fff" : "var(--text-muted)",
+                                                background: servedFilterMode === "all" ? "var(--accent)" : "var(--bg-card2)",
+                                                color: servedFilterMode === "all" ? "#fff" : "var(--text-secondary)",
                                             }}
                                             onClick={() => setServedFilterMode("all")}
                                         >
@@ -949,10 +949,10 @@ export default function OrdersBoard() {
                                                 padding: "2px 6px",
                                                 fontSize: "0.7rem",
                                                 borderRadius: 6,
-                                                background: servedFilterMode === "date" ? "rgba(108,99,255,0.2)" : "var(--bg-base)",
-                                                border: servedFilterMode === "date" ? "1px solid var(--accent)" : "1px solid var(--border)",
+                                                background: servedFilterMode === "date" ? "var(--accent-glow)" : "var(--bg-card)",
+                                                border: servedFilterMode === "date" ? "1px solid var(--accent)" : "1px solid var(--border-strong)",
                                                 color: "var(--text)",
-                                                colorScheme: "dark",
+                                                colorScheme: "light",
                                             }}
                                             title="Filter served orders by date"
                                         />

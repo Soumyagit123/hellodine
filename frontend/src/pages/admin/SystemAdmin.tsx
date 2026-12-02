@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Pencil, Check } from "lucide-react";
 import client from "../../api/client";
 
 interface Restaurant {
@@ -232,7 +233,7 @@ export default function SystemAdmin() {
                             </div>
 
                             {!editTarget && (
-                                <div style={{ background: "rgba(255,255,255,0.03)", padding: "16px", borderRadius: "8px", marginBottom: "20px", border: "1px solid var(--border)" }}>
+                                <div style={{ background: "var(--bg-subtle)", padding: "16px", borderRadius: "8px", marginBottom: "20px", border: "1px solid var(--border)" }}>
                                     <h3 style={{ fontSize: "0.9rem", marginBottom: "12px", color: "var(--orange)" }}>Initial Owner Account</h3>
                                     <div className="input-group">
                                         <label className="input-label">Owner Login ID (10-Digit Mobile or Custom Username)</label>
@@ -332,7 +333,7 @@ export default function SystemAdmin() {
             <div className="card" style={{ padding: 0, overflow: "hidden" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
-                        <tr style={{ background: "rgba(255,255,255,0.03)", borderBottom: "1px solid var(--border)" }}>
+                        <tr style={{ background: "var(--bg-subtle)", borderBottom: "1px solid var(--border)" }}>
                             <th style={{ padding: "16px", textAlign: "left" }}>Restaurant & UPI</th>
                             <th style={{ padding: "16px", textAlign: "left" }}>SaaS Plan & Expiry</th>
                             <th style={{ padding: "16px", textAlign: "center" }}>Branches</th>
@@ -360,9 +361,9 @@ export default function SystemAdmin() {
                                             : "No expiry set"}
                                     </div>
                                     {r.pending_renewal_plan && (
-                                        <div style={{ marginTop: "6px", padding: "6px 10px", background: "rgba(255,159,67,0.15)", border: "1px solid var(--orange)", borderRadius: "8px" }}>
+                                        <div style={{ marginTop: "6px", padding: "6px 10px", background: "var(--orange-bg)", border: "1px solid var(--orange)", borderRadius: "6px" }}>
                                             <div style={{ color: "var(--orange)", fontWeight: 700, fontSize: "0.75rem" }}>
-                                                🔔 Paid ₹{r.pending_renewal_amount} ({r.pending_renewal_plan})
+                                                Paid ₹{r.pending_renewal_amount} ({r.pending_renewal_plan})
                                             </div>
                                             <div style={{ fontSize: "0.72rem" }}>UTR: <strong>{r.pending_renewal_utr}</strong></div>
                                             <button
@@ -370,41 +371,37 @@ export default function SystemAdmin() {
                                                 style={{ marginTop: "4px", padding: "3px 8px", fontSize: "0.72rem" }}
                                                 onClick={() => handleApproveRenewal(r, r.pending_renewal_plan === "ANNUAL_PRO" ? 365 : 30)}
                                             >
-                                                ✅ Approve & Extend
+                                                <Check size={12} />
+                                                <span>Approve & Extend</span>
                                             </button>
                                         </div>
                                     )}
                                 </td>
                                 <td style={{ padding: "16px", textAlign: "center" }}>
-                                    <span style={{
-                                        padding: "4px 12px",
-                                        borderRadius: "20px",
-                                        background: "rgba(84,160,255,0.1)",
-                                        color: "var(--blue)",
-                                        fontWeight: 600
-                                    }}>
+                                    <span className="badge badge-new">
                                         {r.max_branches}
                                     </span>
                                 </td>
                                 <td style={{ padding: "16px", textAlign: "center" }}>
-                                    <span className={r.is_active ? "badge-ready" : "badge-new"}>
+                                    <span className={`badge ${r.is_active ? "badge-ready" : "badge-cancelled"}`}>
                                         {r.is_active ? "ACTIVE" : "INACTIVE"}
                                     </span>
                                 </td>
                                 <td style={{ padding: "16px", textAlign: "center" }}>
-                                    <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap" }}>
-                                        <button className="btn-secondary" style={{ padding: "6px 12px", fontSize: "0.8rem" }} onClick={() => openEdit(r)}>
-                                            ✏️ Edit
+                                    <div style={{ display: "flex", gap: "6px", justifyContent: "center", flexWrap: "wrap" }}>
+                                        <button className="btn btn-outline btn-sm" onClick={() => openEdit(r)}>
+                                            <Pencil size={12} />
+                                            <span>Edit</span>
                                         </button>
                                         <button
-                                            className="btn-secondary"
-                                            style={{ padding: "6px 10px", fontSize: "0.78rem", border: "1px solid var(--green)", color: "var(--green)" }}
+                                            className="btn btn-outline btn-sm"
+                                            style={{ borderColor: "var(--green)", color: "var(--green)" }}
                                             onClick={() => handleApproveRenewal(r, 30)}
                                         >
                                             +30d Plan
                                         </button>
-                                        <button className="btn-secondary" style={{ padding: "6px 12px", fontSize: "0.8rem", border: "1px solid var(--orange)", color: "var(--orange)" }} onClick={() => setResetTarget(r)}>
-                                            🔑 Reset Pass
+                                        <button className="btn btn-outline btn-sm" style={{ borderColor: "var(--orange)", color: "var(--orange)" }} onClick={() => setResetTarget(r)}>
+                                            Reset Password
                                         </button>
                                     </div>
                                 </td>
