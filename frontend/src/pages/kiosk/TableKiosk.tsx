@@ -3215,36 +3215,6 @@ export default function TableKiosk() {
                             flexShrink: 0,
                         }}
                     >
-                        {!isMobileViewport && (
-                            <button
-                                className="btn btn-outline btn-sm"
-                                style={{ flexShrink: 0 }}
-                                onClick={() => sendChatMessage("tell_joke", "Tell me a Joke", true)}
-                            >
-                                <Smile size={14} />
-                                <span>Joke</span>
-                            </button>
-                        )}
-                        {!isMobileViewport && (
-                            <button
-                                className="btn btn-outline btn-sm"
-                                style={{ flexShrink: 0 }}
-                                onClick={() => setShowCartoonModal(true)}
-                            >
-                                <Tv size={14} />
-                                <span>Kids Cartoons</span>
-                            </button>
-                        )}
-                        {!isMobileViewport && (
-                            <button
-                                className="btn btn-outline btn-sm"
-                                style={{ flexShrink: 0 }}
-                                onClick={() => setShowBirthdayPrompt(true)}
-                            >
-                                <Cake size={14} />
-                                <span>Birthday</span>
-                            </button>
-                        )}
                         {!isMobileQrMode && activeOrders.length === 0 && (
                             <button
                                 type="button"
@@ -3265,45 +3235,6 @@ export default function TableKiosk() {
                             >
                                 <Receipt size={14} />
                                 <span>{isMobileViewport ? `₹${ordersGrandTotal.toFixed(0)}` : `Bill & Pay (₹${ordersGrandTotal.toFixed(2)})`}</span>
-                            </button>
-                        )}
-                        {!isMobileViewport && (
-                            <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ flexShrink: 0 }}
-                                onClick={() => {
-                                    const order: Array<"auto" | "en" | "hi" | "or"> = ["auto", "en", "hi", "or"];
-                                    const next = order[(order.indexOf(kioskLanguage) + 1) % order.length];
-                                    setKioskLanguage(next);
-                                }}
-                                title="Tap to change AI Voice Language"
-                            >
-                                <Globe size={13} />
-                                <span>
-                                    {kioskLanguage === "auto"
-                                        ? "Auto"
-                                        : kioskLanguage === "en"
-                                        ? "EN"
-                                        : kioskLanguage === "hi"
-                                        ? "हिन्दी"
-                                        : "ଓଡ଼ିଆ"}
-                                </span>
-                            </button>
-                        )}
-                        {!isMobileViewport && (
-                            <button
-                                type="button"
-                                className={`btn btn-sm ${voiceEnabled ? "btn-secondary" : "btn-outline"}`}
-                                style={{ flexShrink: 0 }}
-                                onClick={() => {
-                                    if (voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
-                                    setVoiceEnabled(!voiceEnabled);
-                                }}
-                                title="Toggle AI Voice Output"
-                            >
-                                {voiceEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-                                <span>{voiceEnabled ? "Voice On" : "Muted"}</span>
                             </button>
                         )}
                         <button
