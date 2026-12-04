@@ -113,6 +113,8 @@ async def create_razorpay_order(
         raise HTTPException(400, f"Invalid plan_id '{data.plan_id}'")
 
     amount_paise = int(plan["price_monthly"]) * 100
+    if amount_paise < 100:
+        raise HTTPException(400, "Order amount must be at least 100 paise (₹1).")
     receipt = f"hd_{str(current_staff.restaurant_id)[:8]}_{int(datetime.now(timezone.utc).timestamp())}"
 
     async with httpx.AsyncClient(timeout=15.0) as client:
@@ -129,8 +131,10 @@ async def create_razorpay_order(
                 },
             },
         )
+    if resp.status_code == 401:
+        raise HTTPException(401, "Razorpay authentication failed. Check RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET.")
     if resp.status_code >= 400:
-        raise HTTPException(502, f"Razorpay order creation failed: {resp.text}")
+        raise HTTPException(500, f"Razorpay order creation failed: {resp.text}")
 
     order_data = resp.json()
     return {
@@ -151,6 +155,8 @@ async def verify_razorpay_payment(
     """Verify Razorpay Checkout HMAC signature and immediately auto-activate the restaurant's plan."""
     if not settings.RAZORPAY_KEY_SECRET:
         raise HTTPException(503, "Razorpay secret not configured")
+    if not data.razorpay_order_id or not data.razorpay_payment_id or not data.razorpay_signature:
+        raise HTTPException(400, "Missing Razorpay payment verification fields")
 
     expected_sig = hmac.new(
         settings.RAZORPAY_KEY_SECRET.encode("utf-8"),

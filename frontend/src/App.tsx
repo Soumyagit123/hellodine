@@ -15,6 +15,7 @@ import {
     Menu as MenuIcon,
     Moon,
     Sun,
+    CreditCard,
 } from "lucide-react";
 import { BranchProvider, useBranch } from "./context/BranchContext";
 import client from "./api/client";
@@ -28,6 +29,7 @@ const TablesAdmin = lazy(() => import("./pages/admin/TablesAdmin"));
 const StaffAdmin = lazy(() => import("./pages/admin/StaffAdmin"));
 const DailyReport = lazy(() => import("./pages/admin/DailyReport"));
 const BranchAdmin = lazy(() => import("./pages/admin/BranchAdmin"));
+const SubscriptionsAdmin = lazy(() => import("./pages/admin/SubscriptionsAdmin"));
 const SystemAdmin = lazy(() => import("./pages/admin/SystemAdmin"));
 const TableKiosk = lazy(() => import("./pages/kiosk/TableKiosk"));
 
@@ -198,6 +200,12 @@ function Sidebar({
                             <NavLink to="/admin/branches" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
                                 <Building2 size={16} strokeWidth={1.9} />
                                 <span>Branches</span>
+                            </NavLink>
+                        )}
+                        {(role === "SUPER_ADMIN" || role === "BRANCH_ADMIN") && (
+                            <NavLink to="/admin/subscriptions" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                                <CreditCard size={16} strokeWidth={1.9} />
+                                <span>Subscriptions</span>
                             </NavLink>
                         )}
                     </>
@@ -371,6 +379,14 @@ function ProtectedLayout({ theme, toggleTheme }: { theme: "light" | "dark"; togg
                         element={
                             <RequireRole allowedRoles={["SUPER_ADMIN"]}>
                                 <BranchAdmin />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/admin/subscriptions"
+                        element={
+                            <RequireRole allowedRoles={["BRANCH_ADMIN", "SUPER_ADMIN"]}>
+                                <SubscriptionsAdmin />
                             </RequireRole>
                         }
                     />
