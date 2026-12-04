@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
@@ -405,8 +405,36 @@ async def start_table_session(data: StartSessionRequest, db: AsyncSession = Depe
         primary_session = clean_active_sessions[0]
         last_active = primary_session.last_message_at or primary_session.started_at or now
         delta = now - last_active
-        if delta.total_seconds() > (2 * 3600):
-            should_start_new = True
+
+        orders_count_res = await db.execute(
+            select(func.count(Order.id)).where(
+                Order.session_id == primary_session.id,
+                Order.status != OrderStatus.CANCELLED,
+            )
+        )
+        orders_count = orders_count_res.scalar() or 0
+
+        if orders_count > 0:
+            # Session has active orders: keep shared session alive for 2 hours
+            if delta.total_seconds() > (2 * 3600):
+                should_start_new = True
+        else:
+            # No orders placed yet: check if open cart has items
+            cart_items_res = await db.execute(
+                select(func.count(CartItem.id))
+                .join(Cart, CartItem.cart_id == Cart.id)
+                .where(
+                    Cart.session_id == primary_session.id,
+                    Cart.status == CartStatus.OPEN,
+                )
+            )
+            cart_items_count = cart_items_res.scalar() or 0
+            if cart_items_count == 0:
+                # Empty cart & no orders -> immediately start a fresh session on scan
+                should_start_new = True
+            elif delta.total_seconds() > 600:
+                # Unordered cart inactive for > 10 minutes -> auto-expire & start fresh
+                should_start_new = True
 
     if should_start_new:
         # Close ALL existing active sessions and their carts / pending bills on this table

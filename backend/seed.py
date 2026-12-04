@@ -58,7 +58,7 @@ async def seed():
             ))
 
         # ── Menu Categories ────────────────────────────────────────────
-        cat_starters = MenuCategory(branch_id=branch.id, name="Veg Starters", sort_order=1, estimated_prep_minutes=15)
+        cat_starters = MenuCategory(branch_id=branch.id, name="Starter", sort_order=1, estimated_prep_minutes=15)
         cat_main = MenuCategory(branch_id=branch.id, name="Main Course", sort_order=2, estimated_prep_minutes=20)
         cat_beverages = MenuCategory(branch_id=branch.id, name="Beverages", sort_order=3, estimated_prep_minutes=5)
         cat_desserts = MenuCategory(branch_id=branch.id, name="Desserts", sort_order=4, estimated_prep_minutes=10)

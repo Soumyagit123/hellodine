@@ -2987,7 +2987,18 @@ export default function TableKiosk() {
     const readyOrders = activeOrders.filter((o) => o.status === "READY");
     const servedOrders = activeOrders.filter((o) => o.status === "SERVED");
     const hasServedOrder = servedOrders.length > 0 && readyOrders.length === 0;
-    const mainCategories = categories.slice(0, 4);
+    const starterCategory = categories.find((c) =>
+        ["starter", "starters", "veg starter", "veg starters"].includes(c.name.trim().toLowerCase())
+    );
+    const waterCategory = categories.find((c) => c.name.trim().toLowerCase() === "water");
+    const otherCategories = categories.filter(
+        (c) => c.id !== starterCategory?.id && c.id !== waterCategory?.id
+    );
+    const mainCategories = [
+        ...(starterCategory ? [starterCategory] : []),
+        ...otherCategories.slice(0, 3),
+        ...(waterCategory ? [waterCategory] : []),
+    ];
     const activeExtraCategory =
         selectedCategory !== "ALL" && !mainCategories.some((c) => c.id === selectedCategory)
             ? categories.find((c) => c.id === selectedCategory)
@@ -3011,6 +3022,7 @@ export default function TableKiosk() {
         if (n.includes("seafood") || n.includes("fish") || n.includes("prawn")) return "🦐";
         if (n.includes("chicken") || n.includes("mutton") || n.includes("non-veg") || n.includes("meat")) return "🍗";
         if (n.includes("dessert") || n.includes("sweet") || n.includes("ice cream") || n.includes("cake") || n.includes("gulab")) return "🍨";
+        if (n.includes("water")) return "💧";
         if (n.includes("drink") || n.includes("beverage") || n.includes("juice") || n.includes("shake") || n.includes("mocktail") || n.includes("soda") || n.includes("lassi")) return "🥤";
         if (n.includes("tea") || n.includes("coffee") || n.includes("chai") || n.includes("hot")) return "☕";
         if (n.includes("breakfast")) return "🍳";
