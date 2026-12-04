@@ -373,6 +373,18 @@ async def start_table_session(data: StartSessionRequest, db: AsyncSession = Depe
 
     now = datetime.now(timezone.utc)
 
+    # Enforce restaurant SaaS subscription status & expiry before starting new table sessions
+    rest_res = await db.execute(select(Restaurant).where(Restaurant.id == branch.restaurant_id))
+    restaurant = rest_res.scalar_one_or_none()
+    if restaurant:
+        is_inactive = (getattr(restaurant, "subscription_status", "ACTIVE") or "ACTIVE") != "ACTIVE"
+        exp = getattr(restaurant, "subscription_expires_at", None)
+        if is_inactive or (exp is not None and exp < now):
+            raise HTTPException(
+                status_code=402,
+                detail="This restaurant's HelloDine subscription has expired. Please contact restaurant management.",
+            )
+
     # Check if there are ACTIVE sessions on this table
     existing_sess_res = await db.execute(
         select(TableSession)

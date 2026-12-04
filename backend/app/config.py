@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     SAAS_OWNER_UPI_ID: str = "hellodine.saas@ybl"
     SAAS_OWNER_NAME: str = "HelloDine SaaS Platform"
 
+    # Razorpay (SaaS Subscription Checkout & Webhook Auto-Activation)
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: str = ""
+    RAZORPAY_WEBHOOK_SECRET: str = ""
+
     @model_validator(mode="after")
     def validate_secrets(self):
         is_prod = self.ENVIRONMENT.lower() in ("production", "prod")

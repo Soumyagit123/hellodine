@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
 import app.models  # ensure all models are registered before create_all
 
-from app.routers import auth, restaurant, menu, cart, orders, billing, webhook, kiosk, menu_agent
+from app.routers import auth, restaurant, menu, cart, orders, billing, webhook, kiosk, menu_agent, subscriptions
 
 
 
@@ -73,6 +73,7 @@ app.include_router(billing.router)
 app.include_router(webhook.router)
 app.include_router(kiosk.router)
 app.include_router(menu_agent.router)
+app.include_router(subscriptions.router)
 
 
 

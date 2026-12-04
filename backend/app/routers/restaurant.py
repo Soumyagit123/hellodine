@@ -110,6 +110,10 @@ async def create_restaurant(
         payload["whatsapp_phone_number_id"] = f"kiosk_{uuid.uuid4().hex[:12]}"
     if not payload.get("whatsapp_display_number"):
         payload["whatsapp_display_number"] = "+91 0000000000"
+    # First Month 100% Free: automatically grant 30-day active trial on onboarding
+    if not payload.get("subscription_expires_at"):
+        payload["subscription_expires_at"] = datetime.now(timezone.utc) + timedelta(days=30)
+    payload["subscription_status"] = "ACTIVE"
 
     r = Restaurant(**payload)
     db.add(r)
