@@ -208,9 +208,9 @@ export default function BranchAdmin() {
                     </p>
                 </div>
                 {!limitReached ? (
-                    <button className="btn-primary" onClick={() => setShowAdd(true)}>+ Add Branch</button>
+                    <button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Branch</button>
                 ) : (
-                    <button className="btn-secondary" style={{ opacity: 0.6, cursor: "not-allowed" }} title="Limit reached">
+                    <button className="btn btn-outline" style={{ opacity: 0.6, cursor: "not-allowed" }} title="Limit reached">
                         Limit Reached
                     </button>
                 )}
@@ -277,10 +277,10 @@ export default function BranchAdmin() {
                                 />
                             </div>
                             <div style={{ display: "flex", gap: "12px", marginTop: "12px", gridColumn: "span 2" }}>
-                                <button type="submit" className="btn-primary" style={{ flex: 1 }} disabled={submittingBranch}>
+                                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submittingBranch}>
                                     {submittingBranch ? "Creating…" : "Create Branch"}
                                 </button>
-                                <button type="button" className="btn-secondary" onClick={() => setShowAdd(false)}>Cancel</button>
+                                <button type="button" className="btn btn-outline" onClick={() => setShowAdd(false)}>Cancel</button>
                             </div>
                         </form>
                     </div>
@@ -349,7 +349,7 @@ export default function BranchAdmin() {
                     <div className="card modal" style={{ maxWidth: "550px" }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
                             <h2 style={{ fontSize: "1.15rem", fontWeight: 700 }}>Edit Branch: {editingBranch.name}</h2>
-                            <button className="btn-secondary" onClick={() => setEditingBranch(null)}>✕</button>
+                            <button className="btn btn-outline" onClick={() => setEditingBranch(null)}>✕</button>
                         </div>
                         <form onSubmit={handleUpdate} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                             <div className="input-group" style={{ gridColumn: "span 2" }}>
@@ -406,10 +406,10 @@ export default function BranchAdmin() {
                                 />
                             </div>
                             <div style={{ display: "flex", gap: "12px", marginTop: "12px", gridColumn: "span 2" }}>
-                                <button type="submit" className="btn-primary" style={{ flex: 1 }} disabled={submittingBranch}>
+                                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submittingBranch}>
                                     {submittingBranch ? "Saving…" : "Save Branch Changes"}
                                 </button>
-                                <button type="button" className="btn-secondary" onClick={() => setEditingBranch(null)}>Cancel</button>
+                                <button type="button" className="btn btn-outline" onClick={() => setEditingBranch(null)}>Cancel</button>
                             </div>
                         </form>
                     </div>

@@ -31,6 +31,7 @@ const DailyReport = lazy(() => import("./pages/admin/DailyReport"));
 const BranchAdmin = lazy(() => import("./pages/admin/BranchAdmin"));
 const SubscriptionsAdmin = lazy(() => import("./pages/admin/SubscriptionsAdmin"));
 const SystemAdmin = lazy(() => import("./pages/admin/SystemAdmin"));
+const OwnerAnalytics = lazy(() => import("./pages/admin/OwnerAnalytics"));
 const TableKiosk = lazy(() => import("./pages/kiosk/TableKiosk"));
 
 
@@ -214,9 +215,13 @@ function Sidebar({
                 {role === "SYSTEM_ADMIN" && (
                     <>
                         <div className="sidebar-section-label">Platform</div>
-                        <NavLink to="/system" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                        <NavLink to="/system" end className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
                             <Globe size={16} strokeWidth={1.9} />
                             <span>System Dashboard</span>
+                        </NavLink>
+                        <NavLink to="/system/analytics" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={hideSidebar} style={{ flexShrink: 0 }}>
+                            <BarChart3 size={16} strokeWidth={1.9} />
+                            <span>Owner Analytics</span>
                         </NavLink>
                     </>
                 )}
@@ -278,10 +283,10 @@ function PasswordModal({ onClose }: { onClose: () => void }) {
                         <input type="password" required className="input" value={newPass} onChange={e => setNewPass(e.target.value)} />
                     </div>
                     <div style={{ display: "flex", gap: "12px", marginTop: "24px" }}>
-                        <button type="submit" className="btn-primary" style={{ flex: 1 }} disabled={loading}>
+                        <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={loading}>
                             {loading ? "Changing..." : "Update Password"}
                         </button>
-                        <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+                        <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
                     </div>
                 </form>
             </div>
@@ -395,6 +400,14 @@ function ProtectedLayout({ theme, toggleTheme }: { theme: "light" | "dark"; togg
                         element={
                             <RequireRole allowedRoles={["SYSTEM_ADMIN"]}>
                                 <SystemAdmin />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/system/analytics"
+                        element={
+                            <RequireRole allowedRoles={["SYSTEM_ADMIN"]}>
+                                <OwnerAnalytics />
                             </RequireRole>
                         }
                     />

@@ -55,6 +55,9 @@ async def _activate_restaurant_plan(
     restaurant.subscription_plan = plan_id
     restaurant.subscription_status = "ACTIVE"
     restaurant.subscription_expires_at = base_time + timedelta(days=int(plan["duration_days"]))
+    plan_branches = int(plan.get("max_branches", 1))
+    if (restaurant.max_branches or 1) < plan_branches:
+        restaurant.max_branches = plan_branches
     restaurant.pending_renewal_plan = None
     restaurant.pending_renewal_amount = None
     await db.commit()

@@ -76,9 +76,13 @@ async def list_orders(
     branch_id: uuid.UUID,
     status: Optional[OrderStatus] = None,
     served_filter: Optional[str] = None,
+    page: Optional[int] = None,
+    limit: int = 20,
     current_staff: StaffUser = Depends(get_current_staff),
     db: AsyncSession = Depends(get_db),
 ):
+    import math
+    from sqlalchemy import func
     # Multi-tenant security check: ensure staff belongs to requested branch
     user_role = current_staff.role.value if hasattr(current_staff.role, "value") else str(current_staff.role)
     if user_role != "SYSTEM_ADMIN":
@@ -92,7 +96,11 @@ async def list_orders(
     # Default filter mode: Cashier defaults to "today", Admins default to "all"
     effective_served_filter = (served_filter or ("today" if user_role == "CASHIER" else "all")).strip()
 
-    cache_key = f"orders_board:{branch_id}:{user_role}:{effective_served_filter}:{today_ist.isoformat()}:{status.value if status else 'all'}"
+    safe_limit = max(1, min(limit, 100))
+    safe_page = max(1, page) if page is not None else None
+    page_suffix = f":p{safe_page}:l{safe_limit}" if safe_page is not None else ""
+
+    cache_key = f"orders_board:{branch_id}:{user_role}:{effective_served_filter}:{today_ist.isoformat()}:{status.value if status else 'all'}{page_suffix}"
     cached = await cache.aget(cache_key)
     if cached is not None:
         return cached
@@ -161,12 +169,22 @@ async def list_orders(
                 )
             )
 
-    q = q.options(
-        selectinload(Order.table),
-        selectinload(Order.items).selectinload(OrderItem.menu_item),
-        selectinload(Order.items).selectinload(OrderItem.variant),
-        selectinload(Order.items).selectinload(OrderItem.modifiers)
-    ).order_by(Order.created_at.desc()).limit(250)
+    total_count: Optional[int] = None
+    if safe_page is not None:
+        total_count = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar() or 0
+        q = q.options(
+            selectinload(Order.table),
+            selectinload(Order.items).selectinload(OrderItem.menu_item),
+            selectinload(Order.items).selectinload(OrderItem.variant),
+            selectinload(Order.items).selectinload(OrderItem.modifiers),
+        ).order_by(Order.created_at.desc()).offset((safe_page - 1) * safe_limit).limit(safe_limit)
+    else:
+        q = q.options(
+            selectinload(Order.table),
+            selectinload(Order.items).selectinload(OrderItem.menu_item),
+            selectinload(Order.items).selectinload(OrderItem.variant),
+            selectinload(Order.items).selectinload(OrderItem.modifiers),
+        ).order_by(Order.created_at.desc()).limit(250)
     result = await db.execute(q)
     orders = result.scalars().all()
 
@@ -211,6 +229,17 @@ async def list_orders(
             "created_at": o.created_at.isoformat() if o.created_at else None,
             "items": items_out,
         })
+
+    if safe_page is not None:
+        paginated = {
+            "items": orders_out,
+            "total": total_count or 0,
+            "page": safe_page,
+            "limit": safe_limit,
+            "total_pages": max(1, math.ceil((total_count or 0) / safe_limit)),
+        }
+        cache.set(cache_key, paginated, ttl_seconds=600)
+        return paginated
 
     cache.set(cache_key, orders_out, ttl_seconds=600)
     return orders_out

@@ -273,6 +273,32 @@ export default function SubscriptionsAdmin() {
                 </div>
             )}
 
+            {/* Multi-Branch Pricing Banner */}
+            <div
+                className="card mb-6"
+                style={{
+                    background: "rgba(99, 102, 241, 0.08)",
+                    borderColor: "rgba(99, 102, 241, 0.25)",
+                    padding: "14px 18px",
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                }}
+            >
+                <div>
+                    <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+                        Multi-Branch Pricing &amp; Branch Unlocks
+                    </div>
+                    <div className="text-muted text-sm" style={{ marginTop: 2 }}>
+                        Lite QR includes <strong>1 branch</strong> (+₹599/extra branch) · Smart AI includes{" "}
+                        <strong>2 branches</strong> (+₹999/extra branch) · Upgrade to <strong>Chain Pro (₹2,999/mo)</strong>{" "}
+                        to automatically unlock your <strong>3rd to 5th branches</strong>.
+                    </div>
+                </div>
+            </div>
+
             {/* Available Plans Grid */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 20 }}>
                 {status?.plans.map((plan) => {

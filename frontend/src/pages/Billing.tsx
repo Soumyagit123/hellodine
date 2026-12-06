@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import Pagination from "../components/Pagination";
 import { RefreshCw, CheckCircle2, CreditCard } from "lucide-react";
 import api, { WS_BASE_URL } from "../api/client";
 
@@ -132,13 +133,28 @@ export default function Billing() {
         }
     }, []);
 
-    async function fetchBills(targetBranchId = branchId, showLoader = false) {
+    const [txPage, setTxPage] = useState(1);
+    const [txLimit, setTxLimit] = useState(20);
+    const [txTotal, setTxTotal] = useState(0);
+    const [txTotalPages, setTxTotalPages] = useState(1);
+
+    async function fetchBills(targetBranchId = branchId, showLoader = false, pageOverride?: number, limitOverride?: number) {
         if (!targetBranchId || isFetchingRef.current) return;
         isFetchingRef.current = true;
         if (showLoader) setLoading(true);
+        const p = pageOverride ?? txPage;
+        const l = limitOverride ?? txLimit;
         try {
-            const res = await api.get(`/billing/transactions?branch_id=${targetBranchId}&date=${filterDate}`);
-            setBills(res.data);
+            const res = await api.get(`/billing/transactions?branch_id=${targetBranchId}&date=${filterDate}&page=${p}&limit=${l}`);
+            if (Array.isArray(res.data)) {
+                setBills(res.data);
+                setTxTotal(res.data.length);
+                setTxTotalPages(1);
+            } else if (res.data?.items) {
+                setBills(res.data.items);
+                setTxTotal(res.data.total || 0);
+                setTxTotalPages(res.data.total_pages || 1);
+            }
         } catch (e) {
             console.error("Failed to fetch billing transactions:", e);
         } finally {
@@ -149,8 +165,8 @@ export default function Billing() {
 
     useEffect(() => {
         if (!branchId) return;
-        fetchBills(branchId, bills.length === 0);
-    }, [branchId, filterDate]);
+        fetchBills(branchId, bills.length === 0, txPage, txLimit);
+    }, [branchId, filterDate, txPage, txLimit]);
 
     useEffect(() => {
         if (!branchId) return;
@@ -428,6 +444,18 @@ export default function Billing() {
                                     ))}
                                 </tbody>
                             </table>
+                            <Pagination
+                                page={txPage}
+                                totalPages={txTotalPages}
+                                total={txTotal}
+                                limit={txLimit}
+                                loading={loading}
+                                onPageChange={(next) => setTxPage(next)}
+                                onLimitChange={(nextLimit) => {
+                                    setTxLimit(nextLimit);
+                                    setTxPage(1);
+                                }}
+                            />
                         </div>
                     )}
                 </div>

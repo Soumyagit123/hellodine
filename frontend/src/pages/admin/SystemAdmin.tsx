@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Pagination from "../../components/Pagination";
 import { Pencil, Check } from "lucide-react";
 import client from "../../api/client";
 
@@ -22,6 +23,8 @@ interface Restaurant {
 
 export default function SystemAdmin() {
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(15);
     const [loading, setLoading] = useState(true);
     const [showAdd, setShowAdd] = useState(false);
     const [editTarget, setEditTarget] = useState<Restaurant | null>(null);
@@ -185,7 +188,7 @@ export default function SystemAdmin() {
                     <h1 style={{ fontSize: "2rem", fontWeight: 800 }}>Provider Dashboard</h1>
                     <p style={{ color: "var(--text-muted)" }}>Manage restaurants and branch limits</p>
                 </div>
-                <button className="btn-primary" onClick={() => { setEditTarget(null); setShowAdd(true); }}>+ Onboard Restaurant</button>
+                <button className="btn btn-primary" onClick={() => { setEditTarget(null); setShowAdd(true); }}>+ Onboard Restaurant</button>
             </header>
 
             {resetTarget && (
@@ -208,8 +211,8 @@ export default function SystemAdmin() {
                                 />
                             </div>
                             <div style={{ display: "flex", gap: "12px", marginTop: "24px" }}>
-                                <button type="submit" className="btn-primary" style={{ flex: 1 }}>Reset Password</button>
-                                <button type="button" className="btn-secondary" onClick={() => setResetTarget(null)}>Cancel</button>
+                                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Reset Password</button>
+                                <button type="button" className="btn btn-outline" onClick={() => setResetTarget(null)}>Cancel</button>
                             </div>
                         </form>
                     </div>
@@ -276,9 +279,10 @@ export default function SystemAdmin() {
                                     value={formData.subscription_plan}
                                     onChange={e => setFormData({ ...formData, subscription_plan: e.target.value })}
                                 >
-                                    <option value="STARTER">Starter Plan (₹1,999/mo — All Features Included)</option>
-                                    <option value="PRO_AI">Pro AI Plan (₹3,499/mo — Multi-Branch & Future AI)</option>
-                                    <option value="ANNUAL_PRO">Annual Plan (₹19,990/yr)</option>
+                                    <option value="STARTER">Lite QR Plan (₹799/mo — 1 Branch)</option>
+                                    <option value="PRO_AI">Smart AI Plan (₹1,499/mo — Up to 2 Branches)</option>
+                                    <option value="CHAIN_PRO">Chain Pro Plan (₹2,999/mo — Up to 5 Branches)</option>
+                                    <option value="ANNUAL_PRO">Smart AI Annual (₹14,990/yr — 2 Months Free)</option>
                                 </select>
                             </div>
                             <div className="input-group">
@@ -322,8 +326,8 @@ export default function SystemAdmin() {
                                 />
                             </div>
                             <div style={{ display: "flex", gap: "12px", marginTop: "24px" }}>
-                                <button type="submit" className="btn-primary" style={{ flex: 1 }}>{editTarget ? "Save Changes" : "Onboard"}</button>
-                                <button type="button" className="btn-secondary" onClick={() => { setShowAdd(false); setEditTarget(null); }}>Cancel</button>
+                                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>{editTarget ? "Save Changes" : "Onboard"}</button>
+                                <button type="button" className="btn btn-outline" onClick={() => { setShowAdd(false); setEditTarget(null); }}>Cancel</button>
                             </div>
                         </form>
                     </div>
@@ -342,7 +346,7 @@ export default function SystemAdmin() {
                         </tr>
                     </thead>
                     <tbody>
-                        {restaurants.map(r => (
+                        {restaurants.slice((page - 1) * limit, page * limit).map(r => (
                             <tr key={r.id} style={{ borderBottom: "1px solid var(--border)" }}>
                                 <td style={{ padding: "16px" }}>
                                     <div style={{ fontWeight: 700 }}>{r.name}</div>
@@ -409,6 +413,17 @@ export default function SystemAdmin() {
                         ))}
                     </tbody>
                 </table>
+                <Pagination
+                    page={page}
+                    totalPages={Math.max(1, Math.ceil(restaurants.length / limit))}
+                    total={restaurants.length}
+                    limit={limit}
+                    onPageChange={(next) => setPage(next)}
+                    onLimitChange={(nextLimit) => {
+                        setLimit(nextLimit);
+                        setPage(1);
+                    }}
+                />
             </div>
         </div>
     );

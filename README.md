@@ -259,3 +259,21 @@ You can deploy the full stack cleanly from this **single repository** (Monorepo)
 
 ## 📄 License
 This project is licensed under the MIT License - see the LICENSE file for details.
+
+
+---
+
+## SaaS Subscription Plans & Multi-Branch Pricing (INR)
+
+Every newly onboarded restaurant automatically receives its **First Month 100% FREE (30-day active trial)**.
+
+| Plan | Plan ID | Monthly Price | Annual Price *(2 Months Free)* | Branches Included | Extra Branch Add-on | Key Features |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **Lite QR** | `STARTER` | ₹799 / mo | ₹7,990 / yr | **1 Branch** | +₹599 / mo | Table QR Menu with Photos, Live Kitchen Board (Per-Item Reject), Cashier GST Billing, ₹0-Fee Direct UPI QR, AI Menu Scanner |
+| **Smart AI** *(Popular)* | `PRO_AI` | ₹1,499 / mo | ₹14,990 / yr | **Up to 2 Branches** | +₹999 / mo | Everything in Lite QR + Unlimited Tables, Multilingual AI Voice & Chat Waiter (EN/HI/OR), Live Revenue & GST Analytics |
+| **Chain Pro Multi-Branch** | `CHAIN_PRO` | ₹2,999 / mo | ₹29,990 / yr | **Up to 5 Branches** | ₹899 / branch (5+ outlets) | Everything in Smart AI across All Outlets, Centralized Super Admin, Priority 24/7 WhatsApp Support, Custom Branding |
+| **Smart AI Annual** | `ANNUAL_PRO` | — | ₹14,990 / yr | **Up to 2 Branches** | +₹999 / mo | Full 12-Month Access (2 Months Free) + Free Done-For-You Menu Digitization & Table QR Setup |
+
+### Branch Limit Enforcement & Auto-Unlock
+- `POST /api/admin/branches` enforces each restaurant's `max_branches` limit.
+- When a restaurant upgrades to **Chain Pro (`CHAIN_PRO`)** via Razorpay Checkout (`/api/subscriptions/create-order` → `/api/subscriptions/verify-payment`) or Webhook (`/api/subscriptions/webhook`), `max_branches` automatically unlocks up to **5 branches** (allowing 3rd–5th branches immediately).

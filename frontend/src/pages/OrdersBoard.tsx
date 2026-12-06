@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import Pagination from "../components/Pagination";
 import api, { WS_BASE_URL, getClientCached, isClientCacheFresh, invalidateClientCachePrefix } from "../api/client";
 import { formatDistanceToNow } from "date-fns";
 import { useBranch } from "../context/BranchContext";
@@ -263,7 +264,7 @@ export default function OrdersBoard() {
     const [birthdayBanner, setBirthdayBanner] = useState<{ table_number: string; birthday_name: string } | null>(null);
     const [advancingId, setAdvancingId] = useState<string | null>(null);
     // Served column filter: Cashier defaults to "today", Admins default to "all"
-    const [servedFilterMode, setServedFilterMode] = useState<"today" | "all" | "date">(initialFilterMode);
+    const [servedFilterMode, setServedFilterMode] = useState<"today" | "all" | "date">("today");
     const [servedFilterDate, setServedFilterDate] = useState<string>(() => new Date().toLocaleDateString("en-CA"));
     // Super Admin Orders Table multi-key filter state
     const [adminSearchKey, setAdminSearchKey] = useState<string>("");
@@ -286,30 +287,55 @@ export default function OrdersBoard() {
         return "today";
     }
 
-    async function fetchOrders(customServedFilter?: string, forceNetwork = false) {
+    const [auditPage, setAuditPage] = useState(1);
+    const [auditLimit, setAuditLimit] = useState(20);
+    const [auditTotal, setAuditTotal] = useState(0);
+    const [auditTotalPages, setAuditTotalPages] = useState(1);
+
+    async function fetchOrders(customServedFilter?: string, forceNetwork = false, pageOverride?: number, limitOverride?: number) {
         if (!branchId) return;
         const sf = customServedFilter ?? servedFilterParamRef.current;
-        const url = `/orders?branch_id=${branchId}&served_filter=${encodeURIComponent(sf)}`;
-        const cached = getClientCached<Order[]>(url);
+        const isAdminRole = userRole === "SUPER_ADMIN" || userRole === "BRANCH_ADMIN" || userRole === "SYSTEM_ADMIN";
+        const p = pageOverride ?? auditPage;
+        const l = limitOverride ?? auditLimit;
+        const url = isAdminRole
+            ? `/orders?branch_id=${branchId}&served_filter=${encodeURIComponent(sf)}&page=${p}&limit=${l}`
+            : `/orders?branch_id=${branchId}&served_filter=${encodeURIComponent(sf)}`;
+        const cached = getClientCached<any>(url);
         if (cached) {
-            setOrders(cached);
-            // If cache is fresh and we aren't forcing a live WebSocket refresh, skip the network hit!
+            if (Array.isArray(cached)) {
+                setOrders(cached);
+            } else if (cached.items) {
+                setOrders(cached.items);
+                setAuditTotal(cached.total || 0);
+                setAuditTotalPages(cached.total_pages || 1);
+            }
             if (!forceNetwork && isClientCacheFresh(url, 60_000)) {
                 return;
             }
         }
         lastFetchTsRef.current = Date.now();
         const res = await api.get(url);
-        setOrders(res.data);
+        if (Array.isArray(res.data)) {
+            setOrders(res.data);
+        } else if (res.data?.items) {
+            setOrders(res.data.items);
+            setAuditTotal(res.data.total || 0);
+            setAuditTotalPages(res.data.total_pages || 1);
+        }
     }
+
+    useEffect(() => {
+        setAuditPage(1);
+    }, [branchId, servedFilterMode, servedFilterDate]);
 
     useEffect(() => {
         const param = getServedFilterParam(servedFilterMode, servedFilterDate);
         servedFilterParamRef.current = param;
         if (branchId) {
-            fetchOrders(param, false);
+            fetchOrders(param, false, auditPage, auditLimit);
         }
-    }, [branchId, servedFilterMode, servedFilterDate]);
+    }, [branchId, servedFilterMode, servedFilterDate, auditPage, auditLimit]);
 
     useEffect(() => {
         if (!branchId) return;
@@ -813,6 +839,17 @@ export default function OrdersBoard() {
                                 )}
                             </tbody>
                         </table>
+                        <Pagination
+                            page={auditPage}
+                            totalPages={auditTotalPages}
+                            total={auditTotal}
+                            limit={auditLimit}
+                            onPageChange={(next) => setAuditPage(next)}
+                            onLimitChange={(nextLimit) => {
+                                setAuditLimit(nextLimit);
+                                setAuditPage(1);
+                            }}
+                        />
                     </div>
                 </div>
             </div>
@@ -920,20 +957,6 @@ export default function OrdersBoard() {
                                             onClick={() => setServedFilterMode("today")}
                                         >
                                             Today
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="btn btn-sm"
-                                            style={{
-                                                padding: "3px 8px",
-                                                fontSize: "0.7rem",
-                                                borderRadius: 6,
-                                                background: servedFilterMode === "all" ? "var(--accent)" : "var(--bg-card2)",
-                                                color: servedFilterMode === "all" ? "#fff" : "var(--text-secondary)",
-                                            }}
-                                            onClick={() => setServedFilterMode("all")}
-                                        >
-                                            All
                                         </button>
                                         <input
                                             type="date"

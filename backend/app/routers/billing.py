@@ -531,14 +531,20 @@ async def billing_history(branch_id: uuid.UUID, db: AsyncSession = Depends(get_d
 
 @router.get("/transactions")
 async def transactions_by_date(
-    branch_id: uuid.UUID, 
-    date: Optional[str] = None, 
+    branch_id: uuid.UUID,
+    date: Optional[str] = None,
+    page: Optional[int] = None,
+    limit: int = 20,
     db: AsyncSession = Depends(get_db),
     current_staff: StaffUser = Depends(get_current_staff),
 ):
-    """Return ALL bills (paid + unpaid) for a specific date for this branch."""
+    """Return ALL bills (paid + unpaid) for a specific date for this branch (supports server-side pagination)."""
+    import math
     await _verify_branch_billing_access(branch_id, current_staff, db)
-    cache_key = f"billing_tx:{branch_id}:{date or 'today'}"
+    safe_limit = max(1, min(limit, 100))
+    safe_page = max(1, page) if page is not None else None
+    page_suffix = f":p{safe_page}:l{safe_limit}" if safe_page is not None else ""
+    cache_key = f"billing_tx:{branch_id}:{date or 'today'}{page_suffix}"
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
@@ -562,7 +568,7 @@ async def transactions_by_date(
     start_of_day = local_start.astimezone(timezone.utc)
     end_of_day = local_end.astimezone(timezone.utc)
 
-    result = await db.execute(
+    base_stmt = (
         select(Bill, TableModel, Customer, TableSession)
         .outerjoin(TableModel, Bill.table_id == TableModel.id)
         .outerjoin(TableSession, Bill.session_id == TableSession.id)
@@ -585,8 +591,16 @@ async def transactions_by_date(
                 ),
             ),
         )
-        .order_by(Bill.created_at.desc())
     )
+
+    total_count: Optional[int] = None
+    if safe_page is not None:
+        total_count = (await db.execute(select(func.count()).select_from(base_stmt.subquery()))).scalar() or 0
+        stmt = base_stmt.order_by(Bill.created_at.desc()).offset((safe_page - 1) * safe_limit).limit(safe_limit)
+    else:
+        stmt = base_stmt.order_by(Bill.created_at.desc())
+
+    result = await db.execute(stmt)
     rows = result.all()
 
     output = []
@@ -608,6 +622,17 @@ async def transactions_by_date(
             "created_at": bill.created_at.isoformat() if bill.created_at else None,
             "closed_at": bill.closed_at.isoformat() if bill.closed_at else None,
         })
+
+    if safe_page is not None:
+        paginated = {
+            "items": output,
+            "total": total_count or 0,
+            "page": safe_page,
+            "limit": safe_limit,
+            "total_pages": max(1, math.ceil((total_count or 0) / safe_limit)),
+        }
+        cache.set(cache_key, paginated, ttl_seconds=15)
+        return paginated
 
     cache.set(cache_key, output, ttl_seconds=15)
     return output

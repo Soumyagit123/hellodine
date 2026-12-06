@@ -251,41 +251,69 @@ async def reset_owner_password(
 SAAS_PLANS = [
     {
         "id": "STARTER",
-        "name": "Starter All-In-One Plan (Launch Offer)",
-        "price_monthly": 1999,
+        "name": "Lite QR Plan",
+        "price_monthly": 799,
+        "price_annual": 7990,
         "duration_days": 30,
-        "badge": "Current Launch Offer — All AI Features Included!",
+        "max_branches": 1,
+        "extra_branch_price": 599,
+        "badge": "1st Month Free · Best for Cafés & Small Restaurants",
         "features": [
-            "Smart Table Kiosk UI with Visual Food Photos",
-            "Full AI Voice & Chat Waiter (Mic + Speaker)",
-            "AI Top-3 Bestseller Recommender & Auto-Pick Dish",
-            "Kids Cartoon Video Theatre & Birthday Song Celebration",
-            "Live Kitchen Kanban Board & Cashier GST Billing",
-            "Direct Table UPI QR Code Payment to Your Bank",
+            "1st Month 100% FREE for New Restaurants",
+            "1 Branch Included (+₹599/mo per extra branch)",
+            "Smart Table QR Menu with Visual Food Photos",
+            "Live Kitchen Kanban Board with Per-Item Reject",
+            "Cashier GST Billing (CGST + SGST) & ₹0-Fee Direct UPI QR",
+            "AI Menu Scanner (Excel, CSV, PDF & Menu Photo Import)",
         ],
     },
     {
         "id": "PRO_AI",
-        "name": "Pro AI Multi-Table Plan",
-        "price_monthly": 3499,
+        "name": "Smart AI Plan",
+        "price_monthly": 1499,
+        "price_annual": 14990,
         "duration_days": 30,
-        "badge": "Future Advanced AI Tier",
+        "max_branches": 2,
+        "extra_branch_price": 999,
+        "badge": "Most Popular · 1st Month Free",
         "features": [
-            "Everything in Starter Plan + Unlimited Tables",
-            "Multi-Branch Chain Management & Analytics",
-            "Future Advanced AI Voice Personalization & CRM",
-            "Priority 24/7 Support & Custom Branding",
+            "1st Month 100% FREE for New Restaurants",
+            "Up to 2 Branches Included (+₹999/mo per extra branch)",
+            "Everything in Lite QR + Unlimited Tables",
+            "Multilingual AI Voice & Chat Waiter (English, Hindi & Odia)",
+            "Live Revenue, GST & Top-5 Bestseller Analytics Dashboard",
+            "Smart QR Session Auto-Reset & 1-Click Out-of-Stock Toggles",
+        ],
+    },
+    {
+        "id": "CHAIN_PRO",
+        "name": "Chain Pro Multi-Branch",
+        "price_monthly": 2999,
+        "price_annual": 29990,
+        "duration_days": 30,
+        "max_branches": 5,
+        "extra_branch_price": 899,
+        "badge": "Unlocks 3rd–5th Branches · Multi-Outlet",
+        "features": [
+            "Up to 5 Branches Included (₹899/branch for 5+ outlets)",
+            "Everything in Smart AI Plan across All Branches",
+            "Centralized Multi-Branch Super Admin & Consolidated Reports",
+            "Priority 24/7 WhatsApp Support & Custom Branding",
         ],
     },
     {
         "id": "ANNUAL_PRO",
-        "name": "Annual All-Access Plan (Save 2 Months)",
-        "price_monthly": 19990,
+        "name": "Smart AI Annual (Save 2 Months)",
+        "price_monthly": 14990,
+        "price_annual": 14990,
         "duration_days": 365,
-        "badge": "Best Value — 12 Months",
+        "max_branches": 2,
+        "extra_branch_price": 999,
+        "badge": "Best Value — 12 Months (2 Months Free)",
         "features": [
-            "Full Year Access to All Kiosk, Kitchen, Cashier & AI Waiter Features",
-            "2 Months Free + Free Menu Onboarding",
+            "Full Year Access to Smart AI Plan (Up to 2 Branches)",
+            "2 Months Free Compared to Monthly Billing",
+            "Free Done-For-You Menu Digitization & Table QR Setup",
         ],
     },
 ]
@@ -299,6 +327,177 @@ async def get_saas_plans():
         "owner_upi_id": settings.SAAS_OWNER_UPI_ID,
         "owner_name": settings.SAAS_OWNER_NAME,
         "plans": SAAS_PLANS,
+    }
+
+
+@router.get("/owner/analytics")
+async def get_owner_saas_analytics(
+    current_staff: StaffUser = Depends(get_current_staff),
+    db: AsyncSession = Depends(get_db),
+):
+    """Enterprise SaaS Platform Analytics for SYSTEM_ADMIN (App Owner)."""
+    if current_staff.role != StaffRole.SYSTEM_ADMIN:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only SYSTEM_ADMIN can access owner analytics")
+
+    from app.models.orders import Order, OrderStatus
+    from app.models.billing import Bill, BillStatus
+
+    now = datetime.now(timezone.utc)
+    thirty_days_ago = now - timedelta(days=30)
+    seven_days_ahead = now + timedelta(days=7)
+    fourteen_days_ahead = now + timedelta(days=14)
+
+    # Load all restaurants (exclude internal HelloDine System tenant from SaaS metrics)
+    rest_rows = (await db.execute(select(Restaurant).order_by(Restaurant.created_at.desc()))).scalars().all()
+    restaurants = [r for r in rest_rows if (r.name or "").strip().lower() != "hellodine system"]
+
+    # Branch counts per restaurant
+    branch_counts_res = await db.execute(
+        select(Branch.restaurant_id, func.count(Branch.id)).group_by(Branch.restaurant_id)
+    )
+    branch_count_map = {str(rid): cnt for rid, cnt in branch_counts_res.all()}
+
+    # Platform GMV & Orders per restaurant
+    gmv_res = await db.execute(
+        select(
+            Branch.restaurant_id,
+            func.count(Order.id),
+            func.coalesce(func.sum(Order.total), 0),
+        )
+        .join(Branch, Order.branch_id == Branch.id)
+        .where(Order.status != OrderStatus.CANCELLED)
+        .group_by(Branch.restaurant_id)
+    )
+    gmv_map: dict[str, tuple[int, float]] = {}
+    total_platform_orders = 0
+    total_platform_gmv = 0.0
+    for rid, ord_cnt, ord_sum in gmv_res.all():
+        gmv_map[str(rid)] = (int(ord_cnt or 0), float(ord_sum or 0.0))
+        total_platform_orders += int(ord_cnt or 0)
+        total_platform_gmv += float(ord_sum or 0.0)
+
+    # Paid bills count
+    paid_bills_count = (
+        await db.execute(select(func.count(Bill.id)).where(Bill.status == BillStatus.PAID))
+    ).scalar() or 0
+
+    plan_mrr_rate = {
+        "STARTER": 799.0,
+        "PRO_AI": 1499.0,
+        "CHAIN_PRO": 2999.0,
+        "ANNUAL_PRO": round(14990.0 / 12.0, 2),
+    }
+    plan_labels = {
+        "STARTER": "Lite QR (₹799/mo)",
+        "PRO_AI": "Smart AI (₹1,499/mo)",
+        "CHAIN_PRO": "Chain Pro (₹2,999/mo)",
+        "ANNUAL_PRO": "Smart AI Annual (₹14,990/yr)",
+    }
+
+    plan_breakdown: dict[str, dict] = {
+        pid: {"plan_id": pid, "label": lbl, "count": 0, "mrr": 0.0}
+        for pid, lbl in plan_labels.items()
+    }
+
+    total_restaurants = len(restaurants)
+    active_count = 0
+    expired_count = 0
+    new_last_30d = 0
+    expiring_7d = 0
+    pending_renewals = 0
+    total_mrr = 0.0
+
+    renewal_queue = []
+    top_restaurants = []
+
+    # Monthly onboarding trend (last 6 months)
+    month_buckets: dict[str, int] = {}
+    for i in range(5, -1, -1):
+        dt = now - timedelta(days=i * 30)
+        key = dt.strftime("%b %Y")
+        month_buckets[key] = 0
+
+    for r in restaurants:
+        plan_id = (r.subscription_plan or "STARTER").upper()
+        if plan_id not in plan_breakdown:
+            plan_breakdown[plan_id] = {"plan_id": plan_id, "label": plan_id, "count": 0, "mrr": 0.0}
+
+        exp = r.subscription_expires_at
+        is_expired = (r.subscription_status != "ACTIVE") or (exp is not None and exp < now)
+        if is_expired:
+            expired_count += 1
+        else:
+            active_count += 1
+            mrr_val = plan_mrr_rate.get(plan_id, 799.0)
+            total_mrr += mrr_val
+            plan_breakdown[plan_id]["mrr"] = round(plan_breakdown[plan_id]["mrr"] + mrr_val, 2)
+
+        plan_breakdown[plan_id]["count"] += 1
+
+        if r.created_at and r.created_at >= thirty_days_ago:
+            new_last_30d += 1
+        if r.created_at:
+            mkey = r.created_at.strftime("%b %Y")
+            if mkey in month_buckets:
+                month_buckets[mkey] += 1
+
+        if r.pending_renewal_plan:
+            pending_renewals += 1
+
+        is_expiring_7d = exp is not None and now <= exp <= seven_days_ahead
+        is_expiring_14d = exp is not None and now <= exp <= fourteen_days_ahead
+        if is_expiring_7d:
+            expiring_7d += 1
+
+        if r.pending_renewal_plan or is_expired or is_expiring_14d:
+            renewal_queue.append({
+                "id": str(r.id),
+                "name": r.name,
+                "plan": plan_id,
+                "status": "PENDING_RENEWAL" if r.pending_renewal_plan else ("EXPIRED" if is_expired else "EXPIRING_SOON"),
+                "expires_at": exp.isoformat() if exp else None,
+                "pending_plan": r.pending_renewal_plan,
+                "pending_amount": float(r.pending_renewal_amount) if r.pending_renewal_amount else None,
+                "branches": branch_count_map.get(str(r.id), 0),
+                "max_branches": r.max_branches,
+            })
+
+        ord_cnt, ord_gmv = gmv_map.get(str(r.id), (0, 0.0))
+        top_restaurants.append({
+            "id": str(r.id),
+            "name": r.name,
+            "plan": plan_id,
+            "branches": branch_count_map.get(str(r.id), 0),
+            "max_branches": r.max_branches,
+            "orders_count": ord_cnt,
+            "gmv": round(ord_gmv, 2),
+            "status": "EXPIRED" if is_expired else "ACTIVE",
+        })
+
+    top_restaurants.sort(key=lambda x: x["gmv"], reverse=True)
+    plan_list = sorted(plan_breakdown.values(), key=lambda x: x["count"], reverse=True)
+    best_plan = plan_list[0] if plan_list and plan_list[0]["count"] > 0 else None
+
+    return {
+        "kpis": {
+            "mrr": round(total_mrr, 2),
+            "arr": round(total_mrr * 12, 2),
+            "total_restaurants": total_restaurants,
+            "active_restaurants": active_count,
+            "expired_restaurants": expired_count,
+            "new_onboarded_30d": new_last_30d,
+            "expiring_7d": expiring_7d,
+            "pending_renewals": pending_renewals,
+            "total_branches": sum(branch_count_map.values()),
+            "total_platform_orders": total_platform_orders,
+            "total_platform_gmv": round(total_platform_gmv, 2),
+            "paid_bills_count": int(paid_bills_count),
+        },
+        "best_plan": best_plan,
+        "plan_breakdown": plan_list,
+        "onboarding_trend": [{"month": k, "count": v} for k, v in month_buckets.items()],
+        "renewal_queue": renewal_queue[:15],
+        "top_restaurants": top_restaurants[:10],
     }
 
 
@@ -380,7 +579,10 @@ async def create_branch(data: BranchCreate, db: AsyncSession = Depends(get_db), 
     count = branch_count.scalar_one()
 
     if count >= restaurant.max_branches:
-        raise HTTPException(400, f"Branch limit ({restaurant.max_branches}) reached for this restaurant. Please contact the provider to upgrade.")
+        raise HTTPException(
+            400,
+            f"Branch limit ({restaurant.max_branches}) reached on your current plan. Upgrade to Chain Pro in Subscriptions to unlock up to 5 branches.",
+        )
 
     b = Branch(**data.model_dump())
     db.add(b)

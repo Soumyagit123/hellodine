@@ -93,9 +93,10 @@ export default function LegalPages({ route, onBack }: LegalPageProps) {
 
               <h2>2. Subscription Plans &amp; Billing</h2>
               <p>
-                Subscription fees are billed in Indian Rupees (INR) according to the plan chosen (Starter
-                ₹1,999/month, Pro AI ₹3,499/month, or Annual All-Access ₹19,990/year). Access continues as long
-                as the subscription remains active and paid.
+                Subscription fees are billed in Indian Rupees (INR) according to the plan chosen (Lite QR
+                ₹799/month, Smart AI ₹1,499/month, Chain Pro Multi-Branch ₹2,999/month, or Annual plans with 2
+                months free). New restaurants receive their first 30 days free. Access continues as long as the
+                subscription remains active and paid.
               </p>
 
               <h2>3. Restaurant Food Payments</h2>
