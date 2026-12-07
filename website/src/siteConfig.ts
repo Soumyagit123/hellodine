@@ -7,6 +7,7 @@ export const SITE_CONFIG = {
   whatsappLink:
     "https://wa.me/917008861660?text=Hi%20HelloDine%20team%2C%20I%20would%20like%20to%20book%20a%20live%20demo%20for%20my%20restaurant.",
   address: "Bhubaneswar, Odisha, India",
+  websiteUrl: "https://hellodine-web.vercel.app",
   appUrl: "https://hellodine.vercel.app",
   appLoginUrl: "https://hellodine.vercel.app/login",
 };
